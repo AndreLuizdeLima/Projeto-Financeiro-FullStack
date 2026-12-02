@@ -1,3 +1,4 @@
+import ContasStatusView from "./view/ContasStatusView";
 import CardsView from "./view/CardsView";
 import EvolucaoSaldoView from "./view/EvolucaoSaldoView";
 import dayjs from "dayjs";
@@ -42,6 +43,7 @@ const PageDashboard = () => {
       </header>
       <CardsView mes={mes} />
       <EvolucaoSaldoView mes={mes} />
+      <ContasStatusView mes={mes} />
     </article>
   );
 };

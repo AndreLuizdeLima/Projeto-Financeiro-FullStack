@@ -3,7 +3,12 @@ import { DataSource } from 'typeorm';
 import Big from 'big.js';
 import dayjs from 'dayjs';
 import { Movimento } from '@/financeiro/entities/movimento.entity';
-import { TipoMovimento } from '@/financeiro/financeiro.enums';
+import { Conta } from '@/financeiro/entities/conta.entity';
+import {
+  SituacaoConta,
+  TipoConta,
+  TipoMovimento,
+} from '@/financeiro/financeiro.enums';
 import { hoje } from '@/financeiro/financeiro.utils';
 
 export interface EvolucaoSaldoMensal {
@@ -21,6 +26,21 @@ export interface DashboardMensal {
   receita: number;
   despesas: number;
   saldo: number;
+}
+
+export interface ContasPorStatus {
+  total: number;
+  pendentes: number;
+  quitadas: number;
+  vencidas: number;
+  canceladas: number;
+}
+
+export interface ContasStatusMensal {
+  mes: string;
+  dataReferencia: string;
+  pagar: ContasPorStatus;
+  receber: ContasPorStatus;
 }
 
 @Injectable()
@@ -73,6 +93,53 @@ export class DashboardService {
         dataFinal: `${mes}-${String(Math.min(dia + 6, ultimoDia)).padStart(2, '0')}`,
         saldo: saldo.toNumber(),
       });
+    }
+    return resultado;
+  }
+
+  async contasStatus(mes: string): Promise<ContasStatusMensal> {
+    const dataReferencia = hoje();
+    // Categorias exclusivas: vencidas são apenas as abertas anteriores a hoje.
+    const categoria = `CASE
+      WHEN c.situacao = :liquidada THEN 'quitadas'
+      WHEN c.situacao = :cancelada THEN 'canceladas'
+      WHEN c.dataVencimento < :hoje THEN 'vencidas'
+      ELSE 'pendentes' END`;
+    const linhas = await this.db
+      .getRepository(Conta)
+      .createQueryBuilder('c')
+      .select('c.tipo', 'tipo')
+      .addSelect(categoria, 'categoria')
+      .addSelect('COUNT(*)::int', 'quantidade')
+      .where('c.dataVencimento >= :inicio AND c.dataVencimento <= :fim', {
+        inicio: `${mes}-01`,
+        fim: `${mes}-${this.ultimoDia(mes)}`,
+      })
+      .setParameters({
+        liquidada: SituacaoConta.LIQUIDADA,
+        cancelada: SituacaoConta.CANCELADA,
+        hoje: dataReferencia,
+      })
+      .groupBy('c.tipo')
+      .addGroupBy(categoria)
+      .getRawMany<{
+        tipo: TipoConta;
+        categoria: Exclude<keyof ContasPorStatus, 'total'>;
+        quantidade: number;
+      }>();
+    const vazio = (): ContasPorStatus => ({
+      total: 0,
+      pendentes: 0,
+      quitadas: 0,
+      vencidas: 0,
+      canceladas: 0,
+    });
+    const resultado = { mes, dataReferencia, pagar: vazio(), receber: vazio() };
+    for (const linha of linhas) {
+      const grupo =
+        linha.tipo === TipoConta.PAGAR ? resultado.pagar : resultado.receber;
+      grupo[linha.categoria] = Number(linha.quantidade);
+      grupo.total += Number(linha.quantidade);
     }
     return resultado;
   }

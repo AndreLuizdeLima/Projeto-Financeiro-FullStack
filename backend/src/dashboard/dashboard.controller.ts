@@ -27,6 +27,11 @@ export class DashboardController {
     return this.dashboardService.cardsDashboards(query.mes);
   }
 
+  @Get('contas-status')
+  contasStatus(@Query() query: DashboardQueryDto) {
+    return this.dashboardService.contasStatus(query.mes);
+  }
+
   @Get('evolucao-saldo')
   evolucaoSaldo(@Query() query: DashboardQueryDto) {
     return this.dashboardService.evolucaoSaldo(query.mes);

@@ -66,3 +66,51 @@ export const buscarDashboard = async (
   }
   return dados;
 };
+
+export interface ContasPorStatus {
+  total: number;
+  pendentes: number;
+  quitadas: number;
+  vencidas: number;
+  canceladas: number;
+}
+
+export interface ContasStatusMensal {
+  mes: string;
+  dataReferencia: string;
+  pagar: ContasPorStatus;
+  receber: ContasPorStatus;
+}
+
+export const buscarContasStatus = async (
+  request: Request,
+  mes: string,
+  signal: AbortSignal,
+): Promise<ContasStatusMensal> => {
+  const response = await request(
+    `/dashboard/contas-status?${new URLSearchParams({ mes })}`,
+    { signal },
+  );
+  const dados = await readJson<ContasStatusMensal>(response);
+  const valido = (grupo: ContasPorStatus) =>
+    grupo &&
+    [
+      grupo.total,
+      grupo.pendentes,
+      grupo.quitadas,
+      grupo.vencidas,
+      grupo.canceladas,
+    ].every((valor) => Number.isSafeInteger(valor) && valor >= 0) &&
+    grupo.total ===
+      grupo.pendentes + grupo.quitadas + grupo.vencidas + grupo.canceladas;
+  if (
+    !dados ||
+    dados.mes !== mes ||
+    typeof dados.dataReferencia !== "string" ||
+    !valido(dados.pagar) ||
+    !valido(dados.receber)
+  ) {
+    throw new Error("Resposta inválida do servidor.");
+  }
+  return dados;
+};

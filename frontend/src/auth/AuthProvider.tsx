@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { useUserProfile } from "./useUserProfile";
 import { AuthContext } from "./auth-context";
 import { authSession } from "./session";
 
@@ -7,6 +8,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     authSession.subscribe,
     authSession.getSnapshot,
   );
+  const profile = useUserProfile(state.status, authSession.getGeneration());
   useEffect(() => {
     void authSession.restore();
   }, []);
@@ -14,6 +16,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <AuthContext.Provider
       value={{
         ...state,
+        ...profile,
         login: authSession.login,
         logout: authSession.logout,
         request: authSession.request,

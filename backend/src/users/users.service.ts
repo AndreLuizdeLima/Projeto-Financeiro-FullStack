@@ -79,6 +79,15 @@ export class UsersService {
     };
   }
 
+  async findProfile(id: number) {
+    const user = await this.userRepository.findOne({
+      where: { id, isActive: true },
+      select: { id: true, nome: true, email: true },
+    });
+    if (!user) throw new NotFoundException('Usuário não encontrado.');
+    return { id: user.id, nome: user.nome, email: user.email };
+  }
+
   async findOne(id: number) {
     const userData = await this.userRepository.findOne({
       where: { id },

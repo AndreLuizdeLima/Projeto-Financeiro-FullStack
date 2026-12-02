@@ -39,6 +39,11 @@ export class UsersController {
     return this.usersService.findAll(pagination);
   }
 
+  @Get('me')
+  me(@Req() request: AuthenticatedRequest) {
+    return this.usersService.findProfile(request.user!.sub);
+  }
+
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.usersService.findOne(Number(id));

@@ -76,6 +76,14 @@ export class MovimentacoesService {
       dto.tipo === TipoMovimento.TRANSFERENCIA
     )
       throw new BadRequestException('Saldo inicial não é transferência.');
+    if (
+      (dto.origem ?? OrigemMovimento.AVULSA) === OrigemMovimento.AVULSA &&
+      dto.tipo !== TipoMovimento.TRANSFERENCIA &&
+      dto.planoDeContaId == null
+    )
+      throw new BadRequestException(
+        'Informe o plano de contas da entrada ou saída avulsa.',
+      );
     return this.db.transaction(async (m) => {
       await this.validacoes.referencias(m, dto);
       for (const id of [

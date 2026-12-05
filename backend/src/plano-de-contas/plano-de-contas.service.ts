@@ -45,8 +45,16 @@ export class PlanoDeContasService {
         throw new UnauthorizedException('Usuário autenticado não encontrado.');
       }
 
-      const { pai, nivel } = await this.validarPai(repository, dto.contaPaiId);
+      const { pai, raiz, nivel } = await this.validarPai(
+        repository,
+        dto.contaPaiId,
+      );
       this.validarNivel(nivel + 1);
+      if (dto.tipo !== raiz.tipo) {
+        throw new UnprocessableEntityException(
+          'O tipo da conta deve ser o mesmo da conta raiz da hierarquia.',
+        );
+      }
       const filhos = await repository.find({
         where: { contaPai: { id: pai.id } },
         select: { codigo: true },
@@ -129,18 +137,14 @@ export class PlanoDeContasService {
         );
       }
 
-      if (
-        plano.natureza === NaturezaConta.SINTETICA &&
-        dto.tipo !== undefined &&
-        dto.tipo !== plano.tipo
-      ) {
+      // O tipo é herdado da raiz da hierarquia e não muda após o cadastro.
+      if (dto.tipo !== undefined && dto.tipo !== plano.tipo) {
         throw new UnprocessableEntityException(
-          'O tipo de uma conta sintética raiz não pode ser alterado.',
+          'O tipo da conta é definido pela conta raiz e não pode ser alterado.',
         );
       }
 
       if (dto.nome !== undefined) plano.nome = dto.nome;
-      if (dto.tipo !== undefined) plano.tipo = dto.tipo;
       if (dto.isActive !== undefined) plano.isActive = dto.isActive;
 
       return repository.save(plano);
@@ -204,7 +208,7 @@ export class PlanoDeContasService {
             'A hierarquia deve começar em uma das quatro contas sintéticas raiz.',
           );
         }
-        return { pai, nivel };
+        return { pai, raiz: atual, nivel };
       }
 
       if (atual.natureza !== NaturezaConta.ANALITICA || !atual.contaPai) {

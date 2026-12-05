@@ -5,7 +5,9 @@ import { toast } from "@/components/ui/toast";
 import { mascaraValor } from "@/lib/mascara-valor";
 import {
   carregarBancos,
+  carregarPlanos,
   tipos,
+  type PlanoOpcao,
   type TipoMovimento,
 } from "../model/movimentacoes";
 import type { ContaBancaria } from "@/app/contas-bancarias/model/contas-bancarias";
@@ -37,6 +39,7 @@ export const useLancamentoViewModel = ({
   const [carga, setCarga] = useState<{
     tentativa: number;
     bancos?: ContaBancaria[];
+    planos?: PlanoOpcao[];
     erro?: string;
   }>();
   const bloqueio = useRef(false);
@@ -45,10 +48,15 @@ export const useLancamentoViewModel = ({
     montado.current = true;
     const controller = new AbortController();
     const geracao = getGeneration();
-    carregarBancos(request, controller.signal)
-      .then((bancos) => {
+    Promise.all([
+      carregarBancos(request, controller.signal),
+      tipo === "TRANSFERENCIA"
+        ? Promise.resolve<PlanoOpcao[]>([])
+        : carregarPlanos(request, controller.signal),
+    ])
+      .then(([bancos, planos]) => {
         if (!controller.signal.aborted && geracao === getGeneration())
-          setCarga({ tentativa, bancos });
+          setCarga({ tentativa, bancos, planos });
       })
       .catch((erro: unknown) => {
         if (!controller.signal.aborted && geracao === getGeneration())
@@ -57,27 +65,31 @@ export const useLancamentoViewModel = ({
             erro:
               erro instanceof Error
                 ? erro.message
-                : "Não foi possível carregar as contas bancárias.",
+                : "Não foi possível carregar as contas bancárias e os planos de contas.",
           });
       });
     return () => {
       montado.current = false;
       controller.abort();
     };
-  }, [request, getGeneration, tentativa]);
+  }, [request, getGeneration, tentativa, tipo]);
   const atual = carga?.tentativa === tentativa ? carga : undefined;
   const bancos = atual?.bancos ?? [];
+  const planos = atual?.planos ?? [];
+  const exigePlano = tipo !== "TRANSFERENCIA";
   const semContas =
     !!atual?.bancos &&
     bancos.filter((b) => b.isActive).length <
       (tipo === "TRANSFERENCIA" ? 2 : 1);
+  const semPlanos = !!atual?.planos && exigePlano && planos.length === 0;
   const enviar = async () => {
-    if (bloqueio.current || !atual?.bancos || semContas) return;
+    if (bloqueio.current || !atual?.bancos || semContas || semPlanos) return;
     const validacao = validarLancamento(
       valores,
       bancos,
       dayjs().format("YYYY-MM-DD"),
       tipo,
+      planos,
     );
     setErros(validacao);
     setErroSalvar("");
@@ -106,21 +118,24 @@ export const useLancamentoViewModel = ({
     titulo: `Lançar ${tipos[tipo].toLowerCase()}`,
     exibirOrigem: tipo !== "ENTRADA",
     exibirDestino: tipo !== "SAIDA",
-    mensagemSemContas:
-      tipo === "TRANSFERENCIA"
+    exibirPlano: exigePlano,
+    mensagemSemContas: semContas
+      ? tipo === "TRANSFERENCIA"
         ? "Cadastre pelo menos duas contas bancárias ativas para lançar uma transferência."
-        : "Cadastre uma conta bancária ativa para lançar uma movimentação.",
+        : "Cadastre uma conta bancária ativa para lançar uma movimentação."
+      : "Cadastre um plano de contas analítico ativo para lançar uma movimentação.",
     valores,
     erros,
     erroSalvar,
     salvando,
-    semContas,
+    semContas: semContas || semPlanos,
     carregando: !atual,
     erroCarga: atual?.erro,
     hoje: dayjs().format("YYYY-MM-DD"),
     opcoes: bancos
       .filter((b) => b.isActive)
       .map((b) => ({ id: b.id, label: b.nome, isActive: b.isActive })),
+    opcoesPlano: planos,
     alterar: <K extends keyof ValoresLancamento>(
       campo: K,
       valor: ValoresLancamento[K],

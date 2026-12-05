@@ -5,6 +5,7 @@ import dayjs from 'dayjs';
 import { Movimento } from '@/financeiro/entities/movimento.entity';
 import { Conta } from '@/financeiro/entities/conta.entity';
 import {
+  OrigemMovimento,
   SituacaoConta,
   TipoConta,
   TipoMovimento,
@@ -145,24 +146,39 @@ export class DashboardService {
   }
 
   async cardsDashboards(mes: string): Promise<DashboardMensal> {
+    // Receita e despesa consideram apenas lançamentos operacionais (avulsos e
+    // liquidações). Saldo inicial e transferências ficam de fora; estornos
+    // abatem o valor do lançamento original no mês em que ocorrem.
     const totais = await this.db
       .getRepository(Movimento)
       .createQueryBuilder('m')
+      .leftJoin('m.estornoDe', 'o')
       .select(
-        'COALESCE(SUM(CASE WHEN m.tipo = :entrada THEN m.valor ELSE 0 END), 0)::text',
+        `COALESCE(SUM(CASE
+          WHEN m.tipo = :entrada AND m.origem <> :estorno THEN m.valor
+          WHEN m.tipo = :saida AND m.origem = :estorno THEN -m.valor
+          ELSE 0 END), 0)::text`,
         'receita',
       )
       .addSelect(
-        'COALESCE(SUM(CASE WHEN m.tipo = :saida THEN m.valor ELSE 0 END), 0)::text',
+        `COALESCE(SUM(CASE
+          WHEN m.tipo = :saida AND m.origem <> :estorno THEN m.valor
+          WHEN m.tipo = :entrada AND m.origem = :estorno THEN -m.valor
+          ELSE 0 END), 0)::text`,
         'despesas',
       )
       .where('m.data >= :inicio AND m.data <= :fim', {
         inicio: `${mes}-01`,
         fim: `${mes}-${this.ultimoDia(mes)}`,
       })
+      .andWhere(
+        '(m.origem IN (:...operacionais) OR (m.origem = :estorno AND o.origem IN (:...operacionais)))',
+      )
       .setParameters({
         entrada: TipoMovimento.ENTRADA,
         saida: TipoMovimento.SAIDA,
+        estorno: OrigemMovimento.ESTORNO,
+        operacionais: [OrigemMovimento.AVULSA, OrigemMovimento.LIQUIDACAO],
       })
       .getRawOne<{ receita: string; despesas: string }>();
 

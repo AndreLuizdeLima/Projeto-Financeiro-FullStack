@@ -447,19 +447,39 @@ describe('PlanoDeContasService', () => {
     expect(repository.save).not.toHaveBeenCalled();
   });
 
-  it('permite editar tipo e nome junto ao status sem alterar a hierarquia', async () => {
+  it('rejeita criar conta com tipo diferente da raiz', async () => {
+    await expect(
+      service.create({ ...dto(raiz.id), tipo: TipoPlanoConta.DESPESA }, 7),
+    ).rejects.toThrow(UnprocessableEntityException);
+    const pai = adicionar(201, '1.1');
+    await expect(
+      service.create({ ...dto(pai.id), tipo: TipoPlanoConta.RECEITA }, 7),
+    ).rejects.toThrow(UnprocessableEntityException);
+    expect(repository.save).not.toHaveBeenCalled();
+  });
+
+  it('rejeita alterar o tipo de uma conta analítica', async () => {
+    const plano = adicionar(201, '1.1');
+    await expect(
+      service.update(plano.id, { tipo: TipoPlanoConta.DESPESA }),
+    ).rejects.toThrow(UnprocessableEntityException);
+    expect(contas.get(plano.id)?.tipo).toBe(TipoPlanoConta.ATIVO);
+    expect(repository.save).not.toHaveBeenCalled();
+  });
+
+  it('permite editar nome junto ao status sem alterar a hierarquia', async () => {
     const plano = adicionar(201, '1.1');
     adicionar(202, '1.1.1', plano);
     expect(
       await service.update(plano.id, {
         nome: 'Novo nome',
-        tipo: TipoPlanoConta.DESPESA,
+        tipo: TipoPlanoConta.ATIVO,
         natureza: NaturezaConta.ANALITICA,
         isActive: false,
       }),
     ).toMatchObject({
       nome: 'Novo nome',
-      tipo: TipoPlanoConta.DESPESA,
+      tipo: TipoPlanoConta.ATIVO,
       natureza: NaturezaConta.ANALITICA,
       isActive: false,
       codigo: '1.1',
@@ -493,15 +513,15 @@ describe('PlanoDeContasService', () => {
   it('preserva o status omitido e permite editar uma conta inativa', async () => {
     const plano = adicionar(201, '1.1');
     plano.isActive = false;
-    expect(
-      await service.update(plano.id, { tipo: TipoPlanoConta.DESPESA }),
-    ).toMatchObject({
-      nome: plano.nome,
-      tipo: TipoPlanoConta.DESPESA,
-      isActive: false,
-      codigo: '1.1',
-      contaPai: { id: raiz.id },
-    });
+    expect(await service.update(plano.id, { nome: 'Renomeada' })).toMatchObject(
+      {
+        nome: 'Renomeada',
+        tipo: TipoPlanoConta.ATIVO,
+        isActive: false,
+        codigo: '1.1',
+        contaPai: { id: raiz.id },
+      },
+    );
   });
 
   it('rejeita alteração de natureza de analítico para sintético', async () => {

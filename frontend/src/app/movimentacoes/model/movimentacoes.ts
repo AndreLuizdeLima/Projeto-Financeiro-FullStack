@@ -102,6 +102,37 @@ export const carregarBancos = async (request: Request, signal: AbortSignal) => {
     if (!pagina.meta.hasNextPage) return bancos;
   }
 };
+export type PlanoOpcao = { id: number; label: string; isActive: boolean };
+type PlanoDeConta = {
+  id: number;
+  codigo: string;
+  nome: string;
+  natureza: string;
+  isActive: boolean;
+};
+export const carregarPlanos = async (
+  request: Request,
+  signal: AbortSignal,
+): Promise<PlanoOpcao[]> => {
+  const planos: PlanoDeConta[] = [];
+  for (let page = 1; ; page++) {
+    const pagina = await readJson<Pagina<PlanoDeConta>>(
+      await request(`/plano-de-contas?page=${page}&limit=100`, { signal }),
+    );
+    planos.push(...pagina.data);
+    if (!pagina.meta.hasNextPage) break;
+  }
+  return planos
+    .filter((p) => p.isActive && p.natureza === "ANALITICA")
+    .sort((a, b) =>
+      a.codigo.localeCompare(b.codigo, undefined, { numeric: true }),
+    )
+    .map((p) => ({
+      id: p.id,
+      label: `${p.codigo} · ${p.nome}`,
+      isActive: p.isActive,
+    }));
+};
 export const centavos = (valor: string) => {
   const [inteiro, decimal = ""] = valor.split(".");
   return BigInt(inteiro) * 100n + BigInt(decimal.padEnd(2, "0"));

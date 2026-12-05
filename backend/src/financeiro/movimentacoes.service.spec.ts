@@ -21,7 +21,12 @@ import {
 } from './testing/financeiro-test.helper';
 import { OrigemMovimento, TipoMovimento } from './financeiro.enums';
 
-const dto = { descricao: 'Movimento', valor: '100', data: '2026-10-10' };
+const dto = {
+  descricao: 'Movimento',
+  valor: '100',
+  data: '2026-10-10',
+  planoDeContaId: 3,
+};
 const setup = () => {
   const banco = criarBancoSimulado();
   const validacoes = new FinanceiroValidacoesService();
@@ -143,6 +148,50 @@ describe('MovimentacoesService', () => {
           7,
         ),
       ).toMatchObject({ origem: OrigemMovimento.SALDO_INICIAL });
+    },
+  );
+  it.each([
+    [TipoMovimento.ENTRADA, undefined, 5],
+    [TipoMovimento.SAIDA, 5, undefined],
+  ] as const)(
+    'exige plano de contas em %s avulsa',
+    async (tipo, contaOrigemId, contaDestinoId) => {
+      const { service, manager } = setup();
+      await expect(
+        service.criarMovimento(
+          {
+            ...dto,
+            tipo,
+            contaOrigemId,
+            contaDestinoId,
+            planoDeContaId: undefined,
+          },
+          7,
+        ),
+      ).rejects.toThrow('Informe o plano de contas');
+      expect(manager.save).not.toHaveBeenCalled();
+    },
+  );
+  it.each([
+    [TipoMovimento.TRANSFERENCIA, undefined, 5, 6],
+    [TipoMovimento.ENTRADA, OrigemMovimento.SALDO_INICIAL, undefined, 5],
+  ] as const)(
+    'não exige plano de contas em %s (%s)',
+    async (tipo, origem, contaOrigemId, contaDestinoId) => {
+      const { service } = setup();
+      await expect(
+        service.criarMovimento(
+          {
+            ...dto,
+            tipo,
+            origem,
+            contaOrigemId,
+            contaDestinoId,
+            planoDeContaId: undefined,
+          },
+          7,
+        ),
+      ).resolves.toMatchObject({ tipo });
     },
   );
   it('não permite transferência como saldo inicial', async () => {

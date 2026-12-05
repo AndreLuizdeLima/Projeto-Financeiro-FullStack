@@ -2,7 +2,7 @@ import dayjs from "dayjs";
 import { readJson } from "@/lib/http";
 import type { Request } from "@/app/cadastros/model/cadastro";
 import type { ContaBancaria } from "@/app/contas-bancarias/model/contas-bancarias";
-import type { Movimento, TipoMovimento } from "./movimentacoes";
+import type { Movimento, PlanoOpcao, TipoMovimento } from "./movimentacoes";
 
 export type ValoresLancamento = {
   descricao: string;
@@ -10,6 +10,7 @@ export type ValoresLancamento = {
   data: string;
   contaOrigemId: number | null;
   contaDestinoId: number | null;
+  planoDeContaId: number | null;
 };
 export type ErrosLancamento = Partial<Record<keyof ValoresLancamento, string>>;
 export const valoresIniciais = (): ValoresLancamento => ({
@@ -18,6 +19,7 @@ export const valoresIniciais = (): ValoresLancamento => ({
   data: dayjs().format("YYYY-MM-DD"),
   contaOrigemId: null,
   contaDestinoId: null,
+  planoDeContaId: null,
 });
 export const valorDecimal = (valor: string) =>
   valor
@@ -29,6 +31,7 @@ export const validarLancamento = (
   bancos: ContaBancaria[],
   hoje: string,
   tipo: TipoMovimento,
+  planos: PlanoOpcao[] = [],
 ): ErrosLancamento => {
   const erros: ErrosLancamento = {};
   if (!v.descricao.trim() || v.descricao.trim().length > 255)
@@ -57,6 +60,11 @@ export const validarLancamento = (
     erros.contaDestinoId = "Selecione uma conta de destino ativa.";
   else if (tipo === "TRANSFERENCIA" && v.contaOrigemId === v.contaDestinoId)
     erros.contaDestinoId = "A conta de destino deve ser diferente da origem.";
+  if (
+    tipo !== "TRANSFERENCIA" &&
+    !planos.some((p) => p.id === v.planoDeContaId && p.isActive)
+  )
+    erros.planoDeContaId = "Selecione um plano de contas.";
   return erros;
 };
 export const criarLancamento = async (
@@ -80,6 +88,8 @@ async function requestResponse(
       data: v.data,
       contaOrigemId: tipo === "ENTRADA" ? undefined : v.contaOrigemId,
       contaDestinoId: tipo === "SAIDA" ? undefined : v.contaDestinoId,
+      planoDeContaId:
+        tipo === "TRANSFERENCIA" ? undefined : (v.planoDeContaId ?? undefined),
     }),
   });
 }

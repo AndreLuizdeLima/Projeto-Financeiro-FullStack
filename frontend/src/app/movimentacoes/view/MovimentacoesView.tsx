@@ -47,7 +47,7 @@ export const MovimentacoesView = ({ vm }: { vm: MovimentacoesViewModel }) => (
     <div
       role="group"
       aria-label="Filtros das movimentações"
-      className="grid grid-cols-1 items-end gap-4 rounded-xl border bg-card p-4 sm:grid-cols-2 2xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)_auto]"
+      className="grid grid-cols-1 items-end gap-4 rounded-xl border bg-card p-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)_auto]"
     >
       <ContasPeriodoFiltro
         id="movimentacoes-periodo"
@@ -119,7 +119,7 @@ export const MovimentacoesView = ({ vm }: { vm: MovimentacoesViewModel }) => (
         permitirInativos
         disabled={vm.bancos.carregando || !!vm.bancos.erro}
       />
-      <div className="sm:col-span-2 sm:justify-self-end 2xl:col-span-1">
+      <div className="sm:col-span-2 sm:justify-self-end xl:col-span-1">
         <Popover open={vm.menuLancamento} onOpenChange={vm.setMenuLancamento}>
           <PopoverTrigger
             render={
@@ -171,7 +171,7 @@ export const MovimentacoesView = ({ vm }: { vm: MovimentacoesViewModel }) => (
         <p
           id="contas-erro-filtro"
           role="alert"
-          className="text-sm text-destructive sm:col-span-2 2xl:col-span-5"
+          className="text-sm text-destructive sm:col-span-2 xl:col-span-5"
         >
           {vm.erroPeriodo}
         </p>
@@ -179,7 +179,7 @@ export const MovimentacoesView = ({ vm }: { vm: MovimentacoesViewModel }) => (
       {vm.bancos.erro && (
         <div
           role="alert"
-          className="flex flex-wrap items-center gap-2 text-sm sm:col-span-2 2xl:col-span-5"
+          className="flex flex-wrap items-center gap-2 text-sm sm:col-span-2 xl:col-span-5"
         >
           <span>
             Não foi possível carregar as contas bancárias: {vm.bancos.erro}

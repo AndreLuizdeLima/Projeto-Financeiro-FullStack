@@ -5,7 +5,12 @@ import SidebarView from "./view/SidebarView";
 
 const PageHome = () => {
   return (
-    <SidebarProvider className="flex-col bg-background [--header-height:7rem]">
+    <SidebarProvider
+      open
+      onOpenChange={() => {}}
+      className="flex-col bg-background [--header-height:7rem]"
+      style={{ "--sidebar-width": "7.5rem" } as React.CSSProperties}
+    >
       <HeaderView />
       <div className="flex min-w-0 flex-1">
         <SidebarView />

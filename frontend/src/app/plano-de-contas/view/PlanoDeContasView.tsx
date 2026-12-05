@@ -193,7 +193,7 @@ export function PlanoDeContasView({ vm }: { vm: PlanoDeContasVM }) {
           Nova conta
         </Button>
       </header>
-      <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+      <div className="grid grid-cols-1 items-end gap-4 rounded-xl border bg-card p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
         <div className="min-w-0 sm:col-span-2 lg:col-span-1">
           <Campo
             label="Buscar por código ou nome"

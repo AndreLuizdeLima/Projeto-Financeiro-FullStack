@@ -1,12 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { AuthState } from "./session";
 import { authSession } from "./session";
 import { buscarPerfil, type UserProfile } from "./user-profile";
 
-export function useUserProfile(
-  status: AuthState["status"],
-  generation: number,
-) {
+export function useUserProfile(status: AuthState["status"]) {
+  const generation = useSyncExternalStore(
+    authSession.subscribe,
+    authSession.getGeneration,
+  );
   const [resultado, setResultado] = useState<{
     generation: number;
     user?: UserProfile;

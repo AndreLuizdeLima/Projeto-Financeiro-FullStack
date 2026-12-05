@@ -8,7 +8,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     authSession.subscribe,
     authSession.getSnapshot,
   );
-  const profile = useUserProfile(state.status, authSession.getGeneration());
+  const profile = useUserProfile(state.status);
   useEffect(() => {
     void authSession.restore();
   }, []);

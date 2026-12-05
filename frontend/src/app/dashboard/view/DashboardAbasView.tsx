@@ -2,6 +2,7 @@ import { Tabs } from "@base-ui/react/tabs";
 import { ABAS, type Aba } from "../model/filtros";
 import type { DashboardViewModel } from "../view-model/useDashboardViewModel";
 import ContasStatusView from "./ContasStatusView";
+import { FluxoCaixaView } from "./FluxoCaixaView";
 import { VisaoGeralView } from "./VisaoGeralView";
 
 const Provisorio = ({ texto }: { texto: string }) => (
@@ -37,7 +38,10 @@ export const DashboardAbasView = ({ vm }: { vm: DashboardViewModel }) => (
       <VisaoGeralView filtros={vm.filtros} />
     </Tabs.Panel>
     <Tabs.Panel value="fluxo-de-caixa">
-      <Provisorio texto="Fluxo de caixa: em construção." />
+      <FluxoCaixaView
+        filtros={vm.filtros}
+        selecionarMes={(mes) => vm.alterar({ mes })}
+      />
     </Tabs.Panel>
     <Tabs.Panel value="resultado">
       <Provisorio texto="Resultado (DRE gerencial): em construção." />

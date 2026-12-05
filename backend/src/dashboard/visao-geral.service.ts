@@ -17,7 +17,16 @@ import {
   type PontoEvolucao,
 } from './visao-geral.calculos';
 
-type Filtros = Omit<VisaoGeralQueryDto, 'mes' | 'comparar'>;
+import {
+  DESPESA,
+  MOVIMENTOS_CLASSIFICADOS,
+  OPERACIONAL,
+  Parametros,
+  RECEITA,
+  filtroClassificacao,
+  saldoEm,
+  type FiltrosDashboard as Filtros,
+} from './dashboard.sql';
 
 export interface Indicadores {
   saldoContas: string;
@@ -51,24 +60,6 @@ export interface VisaoGeral {
     valor: string;
   }[];
 }
-
-class Parametros {
-  readonly valores: unknown[] = [];
-  add(valor: unknown) {
-    this.valores.push(valor);
-    return `$${this.valores.length}`;
-  }
-}
-
-const OPERACIONAL = `(m.origem IN ('AVULSA','LIQUIDACAO') OR (m.origem = 'ESTORNO' AND o.origem IN ('AVULSA','LIQUIDACAO')))`;
-const RECEITA = `CASE WHEN m.tipo = 'ENTRADA' AND m.origem <> 'ESTORNO' THEN m.valor WHEN m.tipo = 'SAIDA' AND m.origem = 'ESTORNO' THEN -m.valor ELSE 0 END`;
-const DESPESA = `CASE WHEN m.tipo = 'SAIDA' AND m.origem <> 'ESTORNO' THEN m.valor WHEN m.tipo = 'ENTRADA' AND m.origem = 'ESTORNO' THEN -m.valor ELSE 0 END`;
-const MOVIMENTOS_CLASSIFICADOS = `
-  FROM movimentacoes m
-  LEFT JOIN movimentacoes o ON o.id = m."estornoDeId"
-  LEFT JOIN liquidacoes l ON l.id = m."liquidacaoId"
-  LEFT JOIN contas c ON c.id = l."contaId"
-  LEFT JOIN plano_de_conta p ON p.id = COALESCE(c."planoDeContaId", m."planoDeContaId")`;
 
 @Injectable()
 export class VisaoGeralService {
@@ -131,41 +122,16 @@ export class VisaoGeralService {
     return fim < hoje ? fim : hoje;
   }
 
-  private filtroClassificacao(f: Filtros, p: Parametros, alias = 'm') {
-    const condicoes: string[] = [];
-    const campo = (nome: string) =>
-      alias === 'm'
-        ? `COALESCE(c."${nome}", m."${nome}")`
-        : `${alias}."${nome}"`;
-    if (f.centroDeCustoId)
-      condicoes.push(
-        `${campo('centroDeCustoId')} = ${p.add(f.centroDeCustoId)}`,
-      );
-    if (f.clienteId)
-      condicoes.push(`${campo('clienteId')} = ${p.add(f.clienteId)}`);
-    if (f.planoDeContaId) {
-      const grupo = `(SELECT codigo FROM plano_de_conta WHERE id = ${p.add(f.planoDeContaId)})`;
-      condicoes.push(`(p.codigo = ${grupo} OR p.codigo LIKE ${grupo} || '.%')`);
-    }
-    return condicoes;
+  private filtroClassificacao(
+    f: Filtros,
+    p: Parametros,
+    alias: 'm' | 'c' = 'm',
+  ) {
+    return filtroClassificacao(f, p, alias);
   }
 
-  private async saldoEm(data: string, f: Filtros) {
-    const p = new Parametros();
-    const fim = p.add(data);
-    const banco = f.contaBancariaId ? p.add(f.contaBancariaId) : null;
-    const entrada = banco
-      ? `m."contaDestinoId" = ${banco}`
-      : `m."contaDestinoId" IS NOT NULL`;
-    const saida = banco
-      ? `m."contaOrigemId" = ${banco}`
-      : `m."contaOrigemId" IS NOT NULL`;
-    const [linha] = await this.db.query<{ saldo: string }[]>(
-      `SELECT COALESCE(SUM(CASE WHEN ${entrada} THEN m.valor ELSE 0 END) - SUM(CASE WHEN ${saida} THEN m.valor ELSE 0 END), 0)::text AS saldo
-       FROM movimentacoes m WHERE m.data <= ${fim}`,
-      p.valores,
-    );
-    return new Big(linha?.saldo ?? 0);
+  private saldoEm(data: string, f: Filtros) {
+    return saldoEm(this.db, data, f);
   }
 
   private async indicadores(

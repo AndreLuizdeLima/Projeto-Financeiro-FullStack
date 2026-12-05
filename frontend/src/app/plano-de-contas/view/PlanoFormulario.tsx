@@ -9,7 +9,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import { tipos, type TipoPlano } from "../model/plano-de-contas";
+import { tipos } from "../model/plano-de-contas";
 import { caminho } from "../model/hierarquia";
 import type { PlanoDeContasVM } from "../view-model/usePlanoDeContasViewModel";
 import { usePlanoFormularioViewModel } from "../view-model/usePlanoFormularioViewModel";
@@ -62,13 +62,7 @@ export function PlanoFormulario({ vm }: { vm: PlanoDeContasVM }) {
       />
       <div className="flex flex-col gap-2">
         <Label htmlFor="plano-form-tipo">Tipo *</Label>
-        <Select
-          value={f.tipo}
-          onValueChange={(v) => {
-            if (v) f.setTipo(v as TipoPlano);
-          }}
-          disabled={vm.ocupado || f.leitura || conta?.natureza === "SINTETICA"}
-        >
+        <Select value={f.tipo} disabled>
           <SelectTrigger id="plano-form-tipo">
             <SelectValue>{tipos[f.tipo]}</SelectValue>
           </SelectTrigger>
@@ -98,14 +92,14 @@ export function PlanoFormulario({ vm }: { vm: PlanoDeContasVM }) {
           />
           <p className="text-sm text-muted-foreground">
             A nova conta será analítica e ativa. O código será gerado ao salvar.
-            O tipo pode ser diferente do tipo do pai.
+            O tipo é herdado da conta raiz.
           </p>
         </>
       ) : (
         !f.leitura && (
           <p className="text-sm text-muted-foreground">
-            Código, pai e natureza são fixos após o cadastro. Para usar outra
-            posição, inative esta conta e cadastre uma nova.
+            Código, pai, tipo e natureza são fixos após o cadastro. Para usar
+            outra posição, inative esta conta e cadastre uma nova.
           </p>
         )
       )}

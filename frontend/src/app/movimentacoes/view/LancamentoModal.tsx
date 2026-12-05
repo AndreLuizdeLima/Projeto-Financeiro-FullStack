@@ -59,7 +59,7 @@ export const LancamentoModal = (props: LancamentoProps) => {
                   className="flex items-center justify-center gap-2 py-10"
                 >
                   <Spinner />
-                  Carregando contas bancárias…
+                  Carregando contas bancárias e planos de contas…
                 </div>
               ) : vm.erroCarga ? (
                 <div role="alert" className="flex flex-col items-start gap-3">
@@ -114,6 +114,20 @@ export const LancamentoModal = (props: LancamentoProps) => {
                         disabled={vm.salvando || vm.semContas}
                         erro={vm.erros.contaDestinoId}
                       />
+                    )}
+                    {vm.exibirPlano && (
+                      <div className="sm:col-span-2">
+                        <SeletorPesquisavel
+                          label="Plano de contas *"
+                          opcoes={vm.opcoesPlano}
+                          value={vm.valores.planoDeContaId}
+                          onValueChange={(id) =>
+                            vm.alterar("planoDeContaId", id)
+                          }
+                          disabled={vm.salvando || vm.semContas}
+                          erro={vm.erros.planoDeContaId}
+                        />
+                      </div>
                     )}
                     <Campo
                       label="Valor *"

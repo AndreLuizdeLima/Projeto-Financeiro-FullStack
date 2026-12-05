@@ -104,3 +104,52 @@ describe('Dashboard — contas por status', () => {
     },
   );
 });
+
+describe('Dashboard — cards de receita e despesa', () => {
+  const setup = (totais: object | undefined) => {
+    const query = {
+      leftJoin: jest.fn().mockReturnThis(),
+      select: jest.fn().mockReturnThis(),
+      addSelect: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(),
+      setParameters: jest.fn().mockReturnThis(),
+      getRawOne: jest
+        .fn<() => Promise<object | undefined>>()
+        .mockResolvedValue(totais),
+    };
+    const db = { getRepository: () => ({ createQueryBuilder: () => query }) };
+    return {
+      query,
+      service: new DashboardService(db as unknown as DataSource),
+    };
+  };
+
+  it('calcula o saldo a partir de receita e despesa já líquidas de estornos', async () => {
+    const { service } = setup({ receita: '1500.50', despesas: '400.25' });
+    expect(await service.cardsDashboards('2026-12')).toEqual({
+      receita: 1500.5,
+      despesas: 400.25,
+      saldo: 1100.25,
+    });
+  });
+
+  it('considera apenas lançamentos avulsos, liquidações e seus estornos', async () => {
+    const { service, query } = setup(undefined);
+    expect(await service.cardsDashboards('2026-12')).toEqual({
+      receita: 0,
+      despesas: 0,
+      saldo: 0,
+    });
+    expect(query.leftJoin).toHaveBeenCalledWith('m.estornoDe', 'o');
+    expect(query.andWhere).toHaveBeenCalledWith(
+      expect.stringContaining('o.origem IN (:...operacionais)'),
+    );
+    expect(query.setParameters).toHaveBeenCalledWith({
+      entrada: 'ENTRADA',
+      saida: 'SAIDA',
+      estorno: 'ESTORNO',
+      operacionais: ['AVULSA', 'LIQUIDACAO'],
+    });
+  });
+});

@@ -29,7 +29,7 @@ const SidebarView = () => {
                     <SidebarMenuButton
                       isActive={isActive}
                       tooltip={label}
-                      className="text-sidebar-foreground"
+                      className="h-auto flex-col items-center gap-1.5 px-1 py-3 text-center text-xs leading-tight text-sidebar-foreground [&>span:last-child]:overflow-visible! [&>span:last-child]:text-clip! [&>span:last-child]:whitespace-normal! [&_svg]:size-5!"
                       render={
                         <Link
                           to={to}

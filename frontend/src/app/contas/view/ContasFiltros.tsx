@@ -15,7 +15,7 @@ export const ContasFiltros = ({ vm }: { vm: ContasViewModel }) => (
   <div
     role="group"
     aria-label="Filtros das contas"
-    className="grid grid-cols-1 items-end gap-4 rounded-xl border bg-card p-4 sm:grid-cols-2 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1.4fr)_auto]"
+    className="grid grid-cols-1 items-end gap-4 rounded-xl border bg-card p-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1.4fr)_auto]"
   >
     <div className="flex min-w-0 flex-col gap-2">
       <Label htmlFor="contas-situacao">Situação</Label>
@@ -93,7 +93,7 @@ export const ContasFiltros = ({ vm }: { vm: ContasViewModel }) => (
     <Button
       id="adicionar-conta"
       type="button"
-      className="sm:col-span-2 sm:justify-self-end 2xl:col-span-1"
+      className="sm:col-span-2 sm:justify-self-end xl:col-span-1"
       onClick={(event) => vm.adicionarConta(event.currentTarget)}
     >
       <Plus />
@@ -103,7 +103,7 @@ export const ContasFiltros = ({ vm }: { vm: ContasViewModel }) => (
       <span
         id="contas-erro-filtro"
         role="alert"
-        className="text-sm text-destructive sm:col-span-2 2xl:col-span-5"
+        className="text-sm text-destructive sm:col-span-2 xl:col-span-5"
       >
         {vm.erroFiltro}
       </span>

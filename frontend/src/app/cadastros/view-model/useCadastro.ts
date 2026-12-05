@@ -1,29 +1,34 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useAuth } from "@/auth/useAuth";
 import { toast } from "@/components/ui/toast";
-import type { CadastroApi, Pagina, Registro, Modo } from "../model/cadastro";
+import { mensagemDeErro } from "@/lib/erros";
+import { chaves } from "@/lib/query-keys";
+import type { CadastroApi, Registro, Modo } from "../model/cadastro";
 
 export type Politica<T, U> = {
   nome: (item: T) => string;
   podeEditar: (item: T) => boolean;
   reativacao?: (item: T) => U;
 };
-const mensagem = (error: unknown) =>
-  error instanceof Error
-    ? error.message
-    : "Não foi possível concluir a solicitação.";
+const mensagem = (error: unknown) => mensagemDeErro(error);
 
 export const useCadastro = <T extends Registro, C, U>(
   api: CadastroApi<T, C, U>,
   politica: Politica<T, U>,
 ) => {
   const { request, getGeneration } = useAuth();
-  const [consulta, setConsulta] = useState({ page: 1, revisao: 0 });
-  const [lista, setLista] = useState<{
-    chave: typeof consulta;
-    dados?: Pagina<T>;
-    erro?: string;
-  }>();
+  const queryClient = useQueryClient();
+  const [page, setPage] = useState(1);
+  const lista = useQuery({
+    queryKey: chaves.lista(api.recurso, page),
+    queryFn: ({ signal }) => api.listar(request, page, signal),
+    placeholderData: keepPreviousData,
+  });
   const [modal, setModal] = useState<{
     modo: Modo;
     registro?: T;
@@ -43,27 +48,11 @@ export const useCadastro = <T extends Registro, C, U>(
       detalhe.current?.abort();
     };
   }, []);
-  useEffect(() => {
-    const controller = new AbortController();
-    api
-      .listar(request, consulta.page, controller.signal)
-      .then((dados) => {
-        if (!controller.signal.aborted) setLista({ chave: consulta, dados });
-      })
-      .catch((error) => {
-        if (!controller.signal.aborted)
-          setLista({ chave: consulta, erro: mensagem(error) });
-      });
-    return () => controller.abort();
-  }, [api, request, consulta]);
-  const recarregar = useCallback(
-    (page?: number) =>
-      setConsulta((atual) => ({
-        page: page ?? atual.page,
-        revisao: atual.revisao + 1,
-      })),
-    [],
-  );
+  // Invalida lista, detalhes e lookups do recurso (outras telas reaproveitam).
+  const recarregar = (novaPagina?: number) => {
+    if (novaPagina !== undefined) setPage(novaPagina);
+    void queryClient.invalidateQueries({ queryKey: [api.recurso] });
+  };
   const abrir = async (modo: Modo, item?: T) => {
     if (bloqueio.current) return;
     detalhe.current?.abort();
@@ -165,13 +154,12 @@ export const useCadastro = <T extends Registro, C, U>(
       () => recarregar(),
     );
   };
-  const atual = lista?.chave === consulta ? lista : undefined;
   return {
-    dados: atual?.dados,
-    erro: atual?.erro,
-    carregando: !atual,
-    page: consulta.page,
-    mudarPagina: (page: number) => recarregar(page),
+    dados: lista.data,
+    erro: lista.isError ? mensagem(lista.error) : undefined,
+    carregando: lista.isPending,
+    page,
+    mudarPagina: (nova: number) => setPage(nova),
     recarregar,
     modal,
     abrir,

@@ -1,6 +1,6 @@
 import dayjs from "dayjs";
 import { readJson } from "@/lib/http";
-import type { Request, Pagina } from "@/app/cadastros/model/cadastro";
+import type { Request } from "@/app/cadastros/model/cadastro";
 import type { Conta, TipoConta } from "./contas";
 
 export type ReferenciaConta = { id: number; label: string; isActive: boolean };
@@ -60,37 +60,17 @@ const planoOpcao = (p: Plano): ReferenciaConta => ({
   label: `${p.codigo} · ${p.nome}`,
 });
 const centroOpcao = (c: Centro): ReferenciaConta => ({ ...c, label: c.nome });
-const todasPaginas = async <T>(
-  request: Request,
-  path: string,
-  signal: AbortSignal,
-) => {
-  const itens: T[] = [];
-  for (let page = 1; ; page++) {
-    const pagina = await readJson<Pagina<T>>(
-      await request(`${path}?page=${page}&limit=100`, { signal }),
-    );
-    itens.push(...pagina.data);
-    if (!pagina.meta.hasNextPage) return itens;
-  }
-};
-export const carregarReferenciasConta = async (
-  request: Request,
-  signal: AbortSignal,
-): Promise<ReferenciasConta> => {
-  const [clientes, planos, centros] = await Promise.all([
-    todasPaginas<Cliente>(request, "/cliente", signal),
-    todasPaginas<Plano>(request, "/plano-de-contas", signal),
-    todasPaginas<Centro>(request, "/centro-de-custo", signal),
-  ]);
-  return {
-    clientes: clientes.filter((c) => c.isActive).map(clienteOpcao),
-    planos: planos
-      .filter((p) => p.isActive && p.natureza === "ANALITICA")
-      .map(planoOpcao),
-    centros: centros.filter((c) => c.isActive).map(centroOpcao),
-  };
-};
+export const montarReferenciasConta = (dados: {
+  clientes: Cliente[];
+  planos: Plano[];
+  centros: Centro[];
+}): ReferenciasConta => ({
+  clientes: dados.clientes.filter((c) => c.isActive).map(clienteOpcao),
+  planos: dados.planos
+    .filter((p) => p.isActive && p.natureza === "ANALITICA")
+    .map(planoOpcao),
+  centros: dados.centros.filter((c) => c.isActive).map(centroOpcao),
+});
 export const consultarConta = async (
   request: Request,
   id: number,

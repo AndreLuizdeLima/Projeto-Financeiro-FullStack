@@ -1,10 +1,7 @@
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/auth/useAuth";
-import {
-  buscarContasStatus,
-  type ContasStatusMensal,
-  type ContasPorStatus,
-} from "../model/dashboard";
+import { RECURSOS } from "@/lib/query-keys";
+import { buscarContasStatus, type ContasPorStatus } from "../model/dashboard";
 
 const categorias = [
   { chave: "pendentes", nome: "Pendentes", cor: "#d97706" },
@@ -26,34 +23,17 @@ export type DadosDonutContas = ReturnType<typeof preparar>;
 
 export const useContasStatusViewModel = (mes: string) => {
   const { request } = useAuth();
-  const [resultado, setResultado] = useState<{
-    mes: string;
-    dados?: ContasStatusMensal;
-    error?: string;
-  } | null>(null);
-  const atual = resultado?.mes === mes ? resultado : null;
-
-  useEffect(() => {
-    const controller = new AbortController();
-    buscarContasStatus(request, mes, controller.signal)
-      .then((dados) => {
-        if (!controller.signal.aborted) setResultado({ mes, dados });
-      })
-      .catch(() => {
-        if (!controller.signal.aborted)
-          setResultado({
-            mes,
-            error:
-              "Não foi possível carregar os status das contas. Tente novamente mais tarde.",
-          });
-      });
-    return () => controller.abort();
-  }, [mes, request]);
+  const query = useQuery({
+    queryKey: [RECURSOS.dashboard, "contas-status", mes],
+    queryFn: ({ signal }) => buscarContasStatus(request, mes, signal),
+  });
 
   return {
-    loading: atual === null,
-    error: atual?.error,
-    pagar: atual?.dados ? preparar(atual.dados.pagar) : undefined,
-    receber: atual?.dados ? preparar(atual.dados.receber) : undefined,
+    loading: query.isPending,
+    error: query.isError
+      ? "Não foi possível carregar os status das contas. Tente novamente mais tarde."
+      : undefined,
+    pagar: query.data ? preparar(query.data.pagar) : undefined,
+    receber: query.data ? preparar(query.data.receber) : undefined,
   };
 };

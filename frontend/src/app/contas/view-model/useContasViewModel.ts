@@ -1,9 +1,13 @@
 import { useContaCancelamentoViewModel } from "./useContaCancelamentoViewModel";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import debounce from "lodash/debounce";
 import type { DateRange } from "react-day-picker";
 import { useAuth } from "@/auth/useAuth";
+import { mensagemDeErro } from "@/lib/erros";
+import { invalidarFinanceiro } from "@/lib/invalidar";
+import { RECURSOS } from "@/lib/query-keys";
 import {
   criarFiltrosIniciais,
   formatarData,
@@ -11,7 +15,6 @@ import {
   listarContas,
   type Conta,
   type FiltrosContas,
-  type PaginaContas,
   type TipoConta,
 } from "../model/contas";
 
@@ -59,6 +62,7 @@ const validarPeriodo = (filtros: FiltrosContas): ErroPeriodo | undefined => {
 
 export const useContasViewModel = (tipo: TipoConta) => {
   const { request } = useAuth();
+  const queryClient = useQueryClient();
 
   const [modal, setModal] = useState<{
     id?: number;
@@ -83,56 +87,32 @@ export const useContasViewModel = (tipo: TipoConta) => {
   const [consulta, setConsulta] = useState(() => ({
     filtros,
     page: 1,
-    revisao: 0,
   }));
 
-  const [resultado, setResultado] = useState<{
-    chave: typeof consulta;
-    tipo: TipoConta;
-    lista?: PaginaContas;
-    erro?: string;
-  }>();
+  const query = useQuery({
+    queryKey: [RECURSOS.contas, "lista", tipo, consulta.filtros, consulta.page],
+    queryFn: ({ signal }) =>
+      listarContas(request, tipo, consulta.filtros, consulta.page, signal),
+    // Mantém a página anterior só ao paginar, nunca ao trocar pagar/receber.
+    placeholderData: (anterior, consultaAnterior) =>
+      consultaAnterior?.queryKey[2] === tipo ? anterior : undefined,
+  });
+  const lista = query.data;
 
-  useEffect(() => {
-    const controller = new AbortController();
-    listarContas(
-      request,
-      tipo,
-      consulta.filtros,
-      consulta.page,
-      controller.signal,
-    )
-      .then((lista) => {
-        if (controller.signal.aborted) return;
-        if (!lista.data.length && consulta.page > 1) {
-          setConsulta((atual) =>
-            atual === consulta
-              ? {
-                  ...atual,
-                  page: Math.min(
-                    consulta.page - 1,
-                    Math.max(1, Math.ceil(lista.meta.total / 20)),
-                  ),
-                }
-              : atual,
-          );
-          return;
-        }
-        setResultado({ chave: consulta, tipo, lista });
-      })
-      .catch((erro: unknown) => {
-        if (!controller.signal.aborted)
-          setResultado({
-            chave: consulta,
-            tipo,
-            erro:
-              erro instanceof Error
-                ? erro.message
-                : "Não foi possível carregar as contas.",
-          });
-      });
-    return () => controller.abort();
-  }, [request, tipo, consulta]);
+  // Página que ficou vazia (ex.: último item removido): recua para a última.
+  if (
+    lista &&
+    !query.isPlaceholderData &&
+    !lista.data.length &&
+    consulta.page > 1
+  )
+    setConsulta({
+      ...consulta,
+      page: Math.min(
+        consulta.page - 1,
+        Math.max(1, Math.ceil(lista.meta.total / 20)),
+      ),
+    });
 
   const atualizarConsulta = useMemo(
     () =>
@@ -141,13 +121,7 @@ export const useContasViewModel = (tipo: TipoConta) => {
           const iguais = (
             Object.keys(novosFiltros) as (keyof FiltrosContas)[]
           ).every((campo) => atual.filtros[campo] === novosFiltros[campo]);
-          return iguais
-            ? atual
-            : {
-                filtros: { ...novosFiltros },
-                page: 1,
-                revisao: atual.revisao + 1,
-              };
+          return iguais ? atual : { filtros: { ...novosFiltros }, page: 1 };
         });
       }, 400),
     [],
@@ -159,8 +133,8 @@ export const useContasViewModel = (tipo: TipoConta) => {
   }, [filtros, atualizarConsulta]);
 
   const recarregar = useCallback(() => {
-    setConsulta((atual) => ({ ...atual, revisao: atual.revisao + 1 }));
-  }, []);
+    void invalidarFinanceiro(queryClient);
+  }, [queryClient]);
   const contaLiquidada = useCallback(() => {
     setLiquidacao(null);
     recarregar();
@@ -169,14 +143,9 @@ export const useContasViewModel = (tipo: TipoConta) => {
 
   const erroPeriodo = validarPeriodo(filtros);
 
-  const atual =
-    resultado?.chave === consulta && resultado.tipo === tipo
-      ? resultado
-      : undefined;
-
   const linhas = useMemo(
     () =>
-      (atual?.lista?.data ?? []).map((conta) => ({
+      (lista?.data ?? []).map((conta) => ({
         ...conta,
         emissao: formatarData(conta.dataEmissao),
         vencimento: formatarData(conta.dataVencimento),
@@ -195,7 +164,7 @@ export const useContasViewModel = (tipo: TipoConta) => {
               ? "Cancelada"
               : "Liquidada",
       })),
-    [atual?.lista?.data],
+    [lista?.data],
   );
   return {
     tipo,
@@ -211,11 +180,8 @@ export const useContasViewModel = (tipo: TipoConta) => {
     fecharModal: () => setModal(null),
     contaSalva: (criacao: boolean) => {
       setModal(null);
-      setConsulta((atual) => ({
-        ...atual,
-        page: criacao ? 1 : atual.page,
-        revisao: atual.revisao + 1,
-      }));
+      if (criacao) setConsulta((atual) => ({ ...atual, page: 1 }));
+      recarregar();
     },
     titulo: tipo === "PAGAR" ? "Contas a pagar" : "Contas a receber",
     periodo: periodoCalendario(filtros.dataInicial, filtros.dataFinal),
@@ -265,12 +231,14 @@ export const useContasViewModel = (tipo: TipoConta) => {
       campo: K,
       valor: FiltrosContas[K],
     ) => setFiltros((atual) => ({ ...atual, [campo]: valor })),
-    carregando: !atual,
-    erro: atual?.erro,
+    carregando: query.isPending,
+    erro: query.isError
+      ? mensagemDeErro(query.error, "Não foi possível carregar as contas.")
+      : undefined,
     recarregar,
     page: consulta.page,
-    total: atual?.lista?.meta.total ?? 0,
-    hasNextPage: atual?.lista?.meta.hasNextPage ?? false,
+    total: lista?.meta.total ?? 0,
+    hasNextPage: lista?.meta.hasNextPage ?? false,
     mudarPagina: (page: number) => setConsulta((atual) => ({ ...atual, page })),
     linhas,
   };

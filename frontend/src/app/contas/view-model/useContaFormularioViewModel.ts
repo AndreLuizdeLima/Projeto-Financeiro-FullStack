@@ -1,19 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/auth/useAuth";
 import { mascaraValor } from "@/lib/mascara-valor";
 import { ApiError } from "@/lib/http";
+import { mensagemDeErro } from "@/lib/erros";
+import { RECURSOS } from "@/lib/query-keys";
+import { useCentros, useClientes, usePlanos } from "@/lib/queries/lookups";
 import { toast } from "@/components/ui/toast";
 import {
-  carregarReferenciasConta,
+  montarReferenciasConta,
   consultarConta,
   salvarConta,
   valoresIniciaisConta,
   validarConta,
   payloadConta,
   opcoesContaAtual,
-  type DetalheConta,
   type ErrosConta,
-  type ReferenciasConta,
   type ValoresConta,
 } from "../model/conta-formulario";
 import type { TipoConta } from "../model/contas";
@@ -25,10 +27,7 @@ export type ContaFormularioProps = {
   fechar: () => void;
   aoSalvar: (criacao: boolean) => void;
 };
-const mensagem = (erro: unknown) =>
-  erro instanceof Error
-    ? erro.message
-    : "Não foi possível concluir a solicitação.";
+const mensagem = (erro: unknown) => mensagemDeErro(erro);
 
 export const useContaFormularioViewModel = ({
   tipo,
@@ -37,13 +36,6 @@ export const useContaFormularioViewModel = ({
   aoSalvar,
 }: ContaFormularioProps) => {
   const { request, getGeneration } = useAuth();
-  const [tentativa, setTentativa] = useState(0);
-  const [carga, setCarga] = useState<{
-    tentativa: number;
-    referencias?: ReferenciasConta;
-    conta?: DetalheConta;
-    erro?: string;
-  }>();
   const [valores, setValores] = useState<ValoresConta>(valoresIniciaisConta);
   const [encargosAtivos, setEncargosAtivos] = useState(false);
   const [erros, setErros] = useState<ErrosConta>({});
@@ -52,65 +44,80 @@ export const useContaFormularioViewModel = ({
   const [bloqueada, setBloqueada] = useState(false);
   const bloqueio = useRef(false);
   const montado = useRef(false);
-  const leitura = useRef<AbortController | null>(null);
 
   useEffect(() => {
     montado.current = true;
-    const controller = new AbortController();
-    leitura.current = controller;
-    const geracao = getGeneration();
-    Promise.all([
-      carregarReferenciasConta(request, controller.signal),
-      id === undefined
-        ? Promise.resolve(undefined)
-        : consultarConta(request, id, controller.signal),
-    ])
-      .then(([referencias, conta]) => {
-        if (controller.signal.aborted || geracao !== getGeneration()) return;
-        setValores(valoresIniciaisConta(conta));
-        setEncargosAtivos(
-          !!conta &&
-            (Number(conta.taxaJurosDiaria) > 0 || Number(conta.taxaMulta) > 0),
-        );
-        setCarga({
-          tentativa,
-          referencias: opcoesContaAtual(referencias, conta),
-          conta,
-        });
-        setBloqueada(
-          !!conta && (conta.situacao !== "ABERTA" || conta.tipo !== tipo),
-        );
-      })
-      .catch((erro: unknown) => {
-        if (!controller.signal.aborted && geracao === getGeneration())
-          setCarga({ tentativa, erro: mensagem(erro) });
-      });
     return () => {
       montado.current = false;
-      controller.abort();
     };
-  }, [request, getGeneration, id, tipo, tentativa]);
+  }, []);
 
-  const atual = carga?.tentativa === tentativa ? carga : undefined;
-  const carregando = !atual;
-  const referencias = atual?.referencias;
+  const clientesQuery = useClientes();
+  const planosQuery = usePlanos();
+  const centrosQuery = useCentros();
+  // Detalhe sempre fresco: a edição não pode partir de dado em cache.
+  const contaQuery = useQuery({
+    queryKey: [RECURSOS.contas, "id", id],
+    queryFn: ({ signal }) => consultarConta(request, id!, signal),
+    enabled: id !== undefined,
+    staleTime: 0,
+    gcTime: 0,
+  });
+  const conta = contaQuery.data;
+  const consultas = [clientesQuery, planosQuery, centrosQuery, contaQuery];
+  const erroQuery = consultas.find((q) => q.isError)?.error;
+  const pronto =
+    !!clientesQuery.data &&
+    !!planosQuery.data &&
+    !!centrosQuery.data &&
+    (id === undefined || !!conta);
+  const referencias = useMemo(
+    () =>
+      pronto
+        ? opcoesContaAtual(
+            montarReferenciasConta({
+              clientes: clientesQuery.data!,
+              planos: planosQuery.data!,
+              centros: centrosQuery.data!,
+            }),
+            conta,
+          )
+        : undefined,
+    [pronto, clientesQuery.data, planosQuery.data, centrosQuery.data, conta],
+  );
+
+  // Preenche o formulário uma única vez por conta, quando os dados chegam;
+  // recargas em segundo plano não sobrescrevem o que o usuário digitou.
+  const chaveInicial = `${id ?? "nova"}-${tipo}`;
+  const [inicializado, setInicializado] = useState<string>();
+  if (pronto && inicializado !== chaveInicial) {
+    setInicializado(chaveInicial);
+    setValores(valoresIniciaisConta(conta));
+    setEncargosAtivos(
+      !!conta &&
+        (Number(conta.taxaJurosDiaria) > 0 || Number(conta.taxaMulta) > 0),
+    );
+    setBloqueada(
+      !!conta && (conta.situacao !== "ABERTA" || conta.tipo !== tipo),
+    );
+  }
+  const carregando = !pronto || inicializado !== chaveInicial;
+  const erroCarga = erroQuery ? mensagem(erroQuery) : undefined;
   const semCliente =
     !!referencias &&
-    !referencias.clientes.some(
-      (c) => c.isActive || c.id === atual?.conta?.clienteId,
-    );
+    !referencias.clientes.some((c) => c.isActive || c.id === conta?.clienteId);
   const semPlano =
     !!referencias &&
     !referencias.planos.some(
-      (p) => p.isActive || p.id === atual?.conta?.planoDeContaId,
+      (p) => p.isActive || p.id === conta?.planoDeContaId,
     );
   const indisponivel = bloqueada || semCliente || semPlano;
   const enviar = async () => {
     if (bloqueio.current || carregando || !referencias || indisponivel) return;
-    const resultado = validarConta(valores, referencias, atual?.conta);
+    const resultado = validarConta(valores, referencias, conta);
     setErros(resultado);
     if (Object.keys(resultado).length) return;
-    const payload = payloadConta(valores, tipo, atual?.conta);
+    const payload = payloadConta(valores, tipo, conta);
     if (id !== undefined && !Object.keys(payload).length) {
       fechar();
       return;
@@ -192,7 +199,7 @@ export const useContaFormularioViewModel = ({
     carregando,
     salvando,
     erroSalvar,
-    erroCarga: atual?.erro,
+    erroCarga,
     referencias,
     bloqueada,
     semCliente,
@@ -202,12 +209,13 @@ export const useContaFormularioViewModel = ({
       id === undefined
         ? `Adicionar conta a ${tipo === "PAGAR" ? "pagar" : "receber"}`
         : `Editar conta #${id}`,
-    tentarNovamente: () => setTentativa((v) => v + 1),
+    tentarNovamente: () => {
+      consultas.filter((q) => q.isError).forEach((q) => void q.refetch());
+    },
     alterar,
     enviar,
     fechar: () => {
       if (bloqueio.current) return;
-      leitura.current?.abort();
       fechar();
     },
   };

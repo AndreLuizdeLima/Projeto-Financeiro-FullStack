@@ -9,6 +9,8 @@ import {
 import { JwtAuthGuard } from '@/auth/guards/jwt-auth.guard';
 import { DashboardService } from './dashboard.service';
 import { DashboardQueryDto } from './dto/dashboard-query.dto';
+import { VisaoGeralQueryDto } from './dto/visao-geral-query.dto';
+import { VisaoGeralService } from './visao-geral.service';
 
 @UseGuards(JwtAuthGuard)
 @UsePipes(
@@ -20,7 +22,15 @@ import { DashboardQueryDto } from './dto/dashboard-query.dto';
 )
 @Controller('dashboard')
 export class DashboardController {
-  constructor(private readonly dashboardService: DashboardService) {}
+  constructor(
+    private readonly dashboardService: DashboardService,
+    private readonly visaoGeralService: VisaoGeralService,
+  ) {}
+
+  @Get('visao-geral')
+  visaoGeral(@Query() query: VisaoGeralQueryDto) {
+    return this.visaoGeralService.visaoGeral(query);
+  }
 
   @Get()
   cards(@Query() query: DashboardQueryDto) {

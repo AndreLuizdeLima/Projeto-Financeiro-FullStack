@@ -5,6 +5,8 @@ import { DashboardController } from './dashboard.controller';
 import { VisaoGeralService } from './visao-geral.service';
 import { FluxoCaixaService } from './fluxo-caixa.service';
 import { ResultadoService } from './resultado.service';
+import { PagarReceberService } from './pagar-receber.service';
+import { ClientesService } from './clientes.service';
 
 @Module({
   imports: [AuthModule],
@@ -14,6 +16,8 @@ import { ResultadoService } from './resultado.service';
     VisaoGeralService,
     FluxoCaixaService,
     ResultadoService,
+    PagarReceberService,
+    ClientesService,
   ],
 })
 export class DashboardModule {}

@@ -22,6 +22,8 @@ export const { ContaBancaria } =
   (await import('@/conta-bancaria/entities/conta-bancaria.entity')) as typeof import('@/conta-bancaria/entities/conta-bancaria.entity');
 export const { PlanoDeConta } =
   (await import('@/plano-de-contas/entities/plano-de-conta.entity')) as typeof import('@/plano-de-contas/entities/plano-de-conta.entity');
+export const { Cliente } =
+  (await import('@/cliente/entities/cliente.entity')) as typeof import('@/cliente/entities/cliente.entity');
 export const { FinanceiroValidacoesService } =
   (await import('../financeiro-validacoes.service')) as typeof import('../financeiro-validacoes.service');
 export const { ContasService } =

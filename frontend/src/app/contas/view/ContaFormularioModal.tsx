@@ -87,8 +87,9 @@ export const ContaFormularioModal = (props: ContaFormularioProps) => {
                   )}
                   {vm.semCliente && (
                     <p role="alert" className="text-sm text-destructive">
-                      Cadastre um cliente ativo na tela de Clientes antes de
-                      salvar.
+                      {vm.rotuloCliente === "Fornecedor *"
+                        ? "Cadastre um fornecedor ativo na tela de Clientes antes de salvar."
+                        : "Cadastre um cliente ativo na tela de Clientes antes de salvar."}
                     </p>
                   )}
                   {vm.semPlano && (
@@ -153,13 +154,19 @@ export const ContaFormularioModal = (props: ContaFormularioProps) => {
                     <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <div className="sm:col-span-2">
                         <SeletorPesquisavel
-                          label="Cliente *"
+                          label={vm.rotuloCliente}
                           value={vm.valores.clienteId}
                           opcoes={vm.referencias?.clientes ?? []}
                           erro={vm.erros.clienteId}
                           disabled={vm.salvando || vm.bloqueada}
                           onValueChange={(id) => vm.alterar("clienteId", id)}
                         />
+                        {vm.padroesAplicados && (
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            Plano, centro de custo e vencimento sugeridos pelo
+                            cadastro. Você pode alterá-los.
+                          </p>
+                        )}
                       </div>
                       <SeletorPesquisavel
                         label="Plano de contas *"

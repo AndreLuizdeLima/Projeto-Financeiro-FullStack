@@ -1,16 +1,11 @@
 import { Tabs } from "@base-ui/react/tabs";
 import { ABAS, type Aba } from "../model/filtros";
 import type { DashboardViewModel } from "../view-model/useDashboardViewModel";
-import ContasStatusView from "./ContasStatusView";
+import { ClientesView } from "./ClientesView";
 import { FluxoCaixaView } from "./FluxoCaixaView";
+import { PagarReceberView } from "./PagarReceberView";
 import { ResultadoView } from "./ResultadoView";
 import { VisaoGeralView } from "./VisaoGeralView";
-
-const Provisorio = ({ texto }: { texto: string }) => (
-  <div className="rounded-xl border border-dashed p-10 text-center">
-    <span className="text-sm text-muted-foreground">{texto}</span>
-  </div>
-);
 
 export const DashboardAbasView = ({ vm }: { vm: DashboardViewModel }) => (
   <Tabs.Root
@@ -47,12 +42,11 @@ export const DashboardAbasView = ({ vm }: { vm: DashboardViewModel }) => (
     <Tabs.Panel value="resultado">
       <ResultadoView filtros={vm.filtros} />
     </Tabs.Panel>
-    <Tabs.Panel value="pagar-receber" className="flex flex-col gap-4">
-      <ContasStatusView mes={vm.filtros.mes} />
-      <Provisorio texto="Demais relatórios de contas a pagar e a receber: em construção." />
+    <Tabs.Panel value="pagar-receber">
+      <PagarReceberView filtros={vm.filtros} />
     </Tabs.Panel>
     <Tabs.Panel value="clientes">
-      <Provisorio texto="Clientes e fornecedores: em construção." />
+      <ClientesView filtros={vm.filtros} />
     </Tabs.Panel>
   </Tabs.Root>
 );

@@ -24,6 +24,10 @@ import { PlanoDeConta } from '@/plano-de-contas/entities/plano-de-conta.entity';
 import { CentroDeCusto } from '@/centro-de-custo/entities/centro-de-custo.entity';
 import { FormasRecebimento } from '@/formas-recebimento/entities/formas-recebimento.entity';
 import { NaturezaConta } from '@/plano-de-contas/dto/natureza-da-conta';
+import { TipoCliente } from '@/cliente/cliente.enums';
+
+/** Papel esperado da contraparte: quem paga é cliente; quem recebe, fornecedor. */
+export type PapelCliente = TipoCliente.CLIENTE | TipoCliente.FORNECEDOR;
 
 @Injectable()
 export class FinanceiroValidacoesService {
@@ -32,6 +36,7 @@ export class FinanceiroValidacoesService {
     entity: EntityTarget<ObjectLiteral>,
     id: number | null | undefined,
     nome: string,
+    papel?: PapelCliente,
   ) {
     if (id == null) return;
     const value = await m
@@ -41,6 +46,18 @@ export class FinanceiroValidacoesService {
       throw new BadRequestException(`${nome} inexistente ou inativo.`);
     if (entity === PlanoDeConta && value.natureza !== NaturezaConta.ANALITICA)
       throw new BadRequestException('Plano de contas deve ser analítico.');
+    if (
+      entity === Cliente &&
+      papel &&
+      value.tipo &&
+      value.tipo !== TipoCliente.AMBOS &&
+      value.tipo !== papel
+    )
+      throw new BadRequestException(
+        papel === TipoCliente.CLIENTE
+          ? 'O cadastro selecionado é só fornecedor: use um cliente.'
+          : 'O cadastro selecionado é só cliente: use um fornecedor.',
+      );
   }
 
   async referencias(
@@ -51,8 +68,9 @@ export class FinanceiroValidacoesService {
       centroDeCustoId?: number | null;
       formaRecebimentoId?: number | null;
     },
+    papel?: PapelCliente,
   ) {
-    await this.referencia(m, Cliente, dto.clienteId, 'Cliente');
+    await this.referencia(m, Cliente, dto.clienteId, 'Cliente', papel);
     await this.referencia(
       m,
       PlanoDeConta,

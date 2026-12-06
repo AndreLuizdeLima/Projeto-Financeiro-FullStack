@@ -15,7 +15,9 @@ const Modal = ({
   ocupado,
   children,
   acao,
+  largura = "lg",
 }: {
+  largura?: "lg" | "2xl";
   titulo: string;
   descricao: string;
   fechar: () => void;
@@ -31,7 +33,9 @@ const Modal = ({
   >
     <Dialog.Portal>
       <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/40" />
-      <Dialog.Popup className="fixed top-1/2 left-1/2 z-50 max-h-[90svh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border bg-popover p-6 shadow-lg">
+      <Dialog.Popup
+        className={`fixed top-1/2 left-1/2 z-50 max-h-[90svh] w-[calc(100%-2rem)] ${largura === "2xl" ? "max-w-2xl" : "max-w-lg"} -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border bg-popover p-6 shadow-lg`}
+      >
         <Dialog.Title className="text-lg font-semibold">{titulo}</Dialog.Title>
         <Dialog.Description className="mt-1 text-sm text-muted-foreground">
           {descricao}
@@ -54,7 +58,9 @@ export const CadastroView = <T extends Registro, C, U>({
   colunas,
   vm,
   formulario,
+  largura,
 }: {
+  largura?: "lg" | "2xl";
   titulo: string;
   singular: string;
   colunas: Coluna<T>[];
@@ -239,6 +245,7 @@ export const CadastroView = <T extends Registro, C, U>({
           }
           fechar={vm.fechar}
           ocupado={vm.ocupado}
+          largura={largura}
         >
           {vm.modal.carregando ? (
             <div role="status" className="flex items-center gap-2">

@@ -4,13 +4,9 @@ import { chaves, RECURSOS } from "@/lib/query-keys";
 import { todasPaginas } from "@/lib/paginacao";
 import type { ContaBancaria } from "@/app/contas-bancarias/model/contas-bancarias";
 import type { Plano } from "@/app/plano-de-contas/model/plano-de-contas";
+import type { Cliente } from "@/app/clientes/model/clientes";
 
-export type Cliente = {
-  id: number;
-  razaoSocial: string;
-  cnpj: string;
-  isActive: boolean;
-};
+export type { Cliente };
 export type Centro = { id: number; nome: string; isActive: boolean };
 export type Forma = { id: number; nome: string; isActive: boolean };
 

@@ -87,3 +87,29 @@ export async function saldoEm(
   );
   return new Big(linha?.saldo ?? 0);
 }
+
+/** Contas com a última liquidação ativa (`la`) e o plano (`p`). */
+export const CONTAS_ABERTAS = `
+  FROM contas c
+  LEFT JOIN liquidacoes la ON la."contaId" = c.id AND la."estornadaEm" IS NULL
+  LEFT JOIN plano_de_conta p ON p.id = c."planoDeContaId"`;
+
+/**
+ * Contas em aberto na data `ref` (expressão SQL de data), para usar com
+ * CONTAS_ABERTAS: não canceladas, sem liquidação ativa ou liquidadas depois de
+ * `ref`. Em datas passadas, só as já emitidas; na posição de hoje entram também
+ * as emitidas com data futura.
+ */
+export function abertasEm(
+  ref: string,
+  hoje: string,
+  f: FiltrosDashboard,
+  p: Parametros,
+) {
+  return [
+    `c.situacao <> 'CANCELADA'`,
+    `(la.id IS NULL OR la."dataPagamento" > ${ref})`,
+    `(${ref} >= ${p.add(hoje)}::date OR c."dataEmissao" <= ${ref})`,
+    ...filtroClassificacao(f, p, 'c'),
+  ];
+}

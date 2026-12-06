@@ -15,6 +15,7 @@ import {
   validarConta,
   payloadConta,
   opcoesContaAtual,
+  padroesDoCliente,
   type ErrosConta,
   type ValoresConta,
 } from "../model/conta-formulario";
@@ -75,16 +76,46 @@ export const useContaFormularioViewModel = ({
     () =>
       pronto
         ? opcoesContaAtual(
-            montarReferenciasConta({
-              clientes: clientesQuery.data!,
-              planos: planosQuery.data!,
-              centros: centrosQuery.data!,
-            }),
+            montarReferenciasConta(
+              {
+                clientes: clientesQuery.data!,
+                planos: planosQuery.data!,
+                centros: centrosQuery.data!,
+              },
+              tipo,
+            ),
             conta,
           )
         : undefined,
-    [pronto, clientesQuery.data, planosQuery.data, centrosQuery.data, conta],
+    [
+      pronto,
+      clientesQuery.data,
+      planosQuery.data,
+      centrosQuery.data,
+      conta,
+      tipo,
+    ],
   );
+
+  // Padrões do cadastro só valem na criação e não sobrescrevem o que o usuário
+  // já escolheu: guardamos quais campos ele alterou à mão.
+  const [tocados, setTocados] = useState<ReadonlySet<keyof ValoresConta>>(
+    () => new Set(),
+  );
+  const [padroesAplicados, setPadroesAplicados] = useState(false);
+  const padroesLivres = (
+    clienteId: number | null,
+    dataEmissao: string,
+    jaTocados: ReadonlySet<keyof ValoresConta>,
+  ): Partial<ValoresConta> => {
+    if (id !== undefined) return {};
+    const cliente = clientesQuery.data?.find((c) => c.id === clienteId);
+    return Object.fromEntries(
+      Object.entries(padroesDoCliente(cliente, tipo, dataEmissao)).filter(
+        ([campo]) => !jaTocados.has(campo as keyof ValoresConta),
+      ),
+    );
+  };
 
   // Preenche o formulário uma única vez por conta, quando os dados chegam;
   // recargas em segundo plano não sobrescrevem o que o usuário digitou.
@@ -92,6 +123,8 @@ export const useContaFormularioViewModel = ({
   const [inicializado, setInicializado] = useState<string>();
   if (pronto && inicializado !== chaveInicial) {
     setInicializado(chaveInicial);
+    setTocados(new Set());
+    setPadroesAplicados(false);
     setValores(valoresIniciaisConta(conta));
     setEncargosAtivos(
       !!conta &&
@@ -174,20 +207,40 @@ export const useContaFormularioViewModel = ({
     setErroSalvar("");
   }, []);
 
-  const alterar = useCallback(
-    <K extends keyof ValoresConta>(campo: K, valor: ValoresConta[K]) => {
-      if (
-        (campo === "taxaJurosDiaria" || campo === "taxaMulta") &&
-        typeof valor === "string" &&
-        !/^\d{0,3}(?:,\d{0,3})?$/.test(valor)
-      )
-        return;
-      setValores((atual) => ({ ...atual, [campo]: valor }));
-      setErros((atual) => ({ ...atual, [campo]: undefined }));
-      setErroSalvar("");
-    },
-    [],
-  );
+  const alterar = <K extends keyof ValoresConta>(
+    campo: K,
+    valor: ValoresConta[K],
+  ) => {
+    if (
+      (campo === "taxaJurosDiaria" || campo === "taxaMulta") &&
+      typeof valor === "string" &&
+      !/^\d{0,3}(?:,\d{0,3})?$/.test(valor)
+    )
+      return;
+    const manuais =
+      campo === "planoDeContaId" ||
+      campo === "centroDeCustoId" ||
+      campo === "dataVencimento"
+        ? new Set([...tocados, campo])
+        : tocados;
+    if (manuais !== tocados) setTocados(manuais);
+    const novo = { ...valores, [campo]: valor };
+    // Ao trocar o cadastro ou a emissão, aplica os padrões nos campos livres;
+    // com prazo padrão, o vencimento acompanha a emissão até ser editado.
+    const padroes =
+      campo === "clienteId" || campo === "dataEmissao"
+        ? padroesLivres(novo.clienteId, novo.dataEmissao, manuais)
+        : {};
+    setValores({ ...novo, ...padroes });
+    if (campo === "clienteId")
+      setPadroesAplicados(Object.keys(padroes).length > 0);
+    setErros((atual) => ({
+      ...atual,
+      [campo]: undefined,
+      ...Object.fromEntries(Object.keys(padroes).map((k) => [k, undefined])),
+    }));
+    setErroSalvar("");
+  };
 
   return {
     valores,
@@ -204,6 +257,8 @@ export const useContaFormularioViewModel = ({
     bloqueada,
     semCliente,
     semPlano,
+    padroesAplicados,
+    rotuloCliente: tipo === "PAGAR" ? "Fornecedor *" : "Cliente *",
     podeSalvar: !carregando && !!referencias && !indisponivel && !salvando,
     titulo:
       id === undefined

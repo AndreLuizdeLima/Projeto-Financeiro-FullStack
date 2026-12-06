@@ -14,6 +14,9 @@ import { VisaoGeralService } from './visao-geral.service';
 import { FluxoCaixaService } from './fluxo-caixa.service';
 import { ResultadoService } from './resultado.service';
 import { FiltrosQueryDto } from './dto/filtros-query.dto';
+import { PagarReceberService } from './pagar-receber.service';
+import { ClientesService } from './clientes.service';
+import { ClientesQueryDto } from './dto/clientes-query.dto';
 
 @UseGuards(JwtAuthGuard)
 @UsePipes(
@@ -30,7 +33,19 @@ export class DashboardController {
     private readonly visaoGeralService: VisaoGeralService,
     private readonly fluxoCaixaService: FluxoCaixaService,
     private readonly resultadoService: ResultadoService,
+    private readonly pagarReceberService: PagarReceberService,
+    private readonly clientesService: ClientesService,
   ) {}
+
+  @Get('clientes')
+  clientes(@Query() query: ClientesQueryDto) {
+    return this.clientesService.clientes(query);
+  }
+
+  @Get('pagar-receber')
+  pagarReceber(@Query() query: FiltrosQueryDto) {
+    return this.pagarReceberService.pagarReceber(query);
+  }
 
   @Get('resultado')
   resultado(@Query() query: VisaoGeralQueryDto) {

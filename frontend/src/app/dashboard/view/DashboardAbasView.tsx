@@ -3,6 +3,7 @@ import { ABAS, type Aba } from "../model/filtros";
 import type { DashboardViewModel } from "../view-model/useDashboardViewModel";
 import ContasStatusView from "./ContasStatusView";
 import { FluxoCaixaView } from "./FluxoCaixaView";
+import { ResultadoView } from "./ResultadoView";
 import { VisaoGeralView } from "./VisaoGeralView";
 
 const Provisorio = ({ texto }: { texto: string }) => (
@@ -44,7 +45,7 @@ export const DashboardAbasView = ({ vm }: { vm: DashboardViewModel }) => (
       />
     </Tabs.Panel>
     <Tabs.Panel value="resultado">
-      <Provisorio texto="Resultado (DRE gerencial): em construção." />
+      <ResultadoView filtros={vm.filtros} />
     </Tabs.Panel>
     <Tabs.Panel value="pagar-receber" className="flex flex-col gap-4">
       <ContasStatusView mes={vm.filtros.mes} />

@@ -1,7 +1,6 @@
 import dayjs from "dayjs";
 import { readJson } from "@/lib/http";
 import type { Request, Pagina } from "@/app/cadastros/model/cadastro";
-import type { ContaBancaria } from "@/app/contas-bancarias/model/contas-bancarias";
 
 export const tipos = {
   ENTRADA: "Entrada",
@@ -92,37 +91,16 @@ export const resumir = (
   );
 export const consultar = (request: Request, id: number, signal: AbortSignal) =>
   request(`/movimentacoes/${id}`, { signal }).then(readJson<Movimento>);
-export const carregarBancos = async (request: Request, signal: AbortSignal) => {
-  const bancos: ContaBancaria[] = [];
-  for (let page = 1; ; page++) {
-    const pagina = await readJson<Pagina<ContaBancaria>>(
-      await request(`/conta-bancaria?page=${page}&limit=100`, { signal }),
-    );
-    bancos.push(...pagina.data);
-    if (!pagina.meta.hasNextPage) return bancos;
-  }
-};
 export type PlanoOpcao = { id: number; label: string; isActive: boolean };
-type PlanoDeConta = {
+export type PlanoDeConta = {
   id: number;
   codigo: string;
   nome: string;
   natureza: string;
   isActive: boolean;
 };
-export const carregarPlanos = async (
-  request: Request,
-  signal: AbortSignal,
-): Promise<PlanoOpcao[]> => {
-  const planos: PlanoDeConta[] = [];
-  for (let page = 1; ; page++) {
-    const pagina = await readJson<Pagina<PlanoDeConta>>(
-      await request(`/plano-de-contas?page=${page}&limit=100`, { signal }),
-    );
-    planos.push(...pagina.data);
-    if (!pagina.meta.hasNextPage) break;
-  }
-  return planos
+export const opcoesPlano = (planos: PlanoDeConta[]): PlanoOpcao[] =>
+  planos
     .filter((p) => p.isActive && p.natureza === "ANALITICA")
     .sort((a, b) =>
       a.codigo.localeCompare(b.codigo, undefined, { numeric: true }),
@@ -132,7 +110,6 @@ export const carregarPlanos = async (
       label: `${p.codigo} · ${p.nome}`,
       isActive: p.isActive,
     }));
-};
 export const centavos = (valor: string) => {
   const [inteiro, decimal = ""] = valor.split(".");
   return BigInt(inteiro) * 100n + BigInt(decimal.padEnd(2, "0"));

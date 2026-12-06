@@ -1,5 +1,5 @@
 import { readJson } from "@/lib/http";
-import type { Pagina, Request } from "@/app/cadastros/model/cadastro";
+import type { Request } from "@/app/cadastros/model/cadastro";
 export const tipos = {
   ATIVO: "Ativo",
   PASSIVO: "Passivo",
@@ -20,18 +20,6 @@ export type CriarPlano = Pick<Plano, "nome" | "tipo"> & {
   contaPaiId: number;
 };
 export type EditarPlano = Partial<Pick<Plano, "nome" | "tipo" | "isActive">>;
-export async function carregarPlanos(request: Request, signal: AbortSignal) {
-  const itens: Plano[] = [];
-  for (let page = 1; ; page++) {
-    const pagina = await readJson<Pagina<Plano>>(
-      await request(`/plano-de-contas?page=${page}&limit=100`, {
-        signal,
-      }),
-    );
-    itens.push(...pagina.data);
-    if (!pagina.meta.hasNextPage) return itens;
-  }
-}
 export const consultarPlano = async (
   request: Request,
   id: number,

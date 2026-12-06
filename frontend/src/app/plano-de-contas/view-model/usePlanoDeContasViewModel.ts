@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import debounce from "lodash/debounce";
+import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/auth/useAuth";
+import { mensagemDeErro } from "@/lib/erros";
+import { RECURSOS } from "@/lib/query-keys";
+import { usePlanos } from "@/lib/queries/lookups";
 import { toast } from "@/components/ui/toast";
 import {
-  carregarPlanos,
   consultarPlano,
   gravarPlano,
   type Plano,
@@ -23,16 +26,11 @@ type Modal = {
   carregando?: boolean;
   erro?: string;
 };
-const mensagem = (e: unknown) =>
-  e instanceof Error ? e.message : "Não foi possível concluir a solicitação.";
+const mensagem = (e: unknown) => mensagemDeErro(e);
 export function usePlanoDeContasViewModel() {
   const { request, getGeneration } = useAuth();
-  const [revisao, setRevisao] = useState(0);
-  const [lista, setLista] = useState<{
-    revisao: number;
-    contas?: Plano[];
-    erro?: string;
-  }>();
+  const queryClient = useQueryClient();
+  const planos = usePlanos();
   const [busca, setBusca] = useState("");
   const [termo, setTermo] = useState("");
   const [tipo, setTipo] = useState("todos");
@@ -56,24 +54,9 @@ export function usePlanoDeContasViewModel() {
       detalhe.current?.abort();
     };
   }, []);
-  useEffect(() => {
-    const controller = new AbortController();
-    const geracao = getGeneration();
-    carregarPlanos(request, controller.signal)
-      .then((contas) => {
-        if (!controller.signal.aborted && geracao === getGeneration())
-          setLista({ revisao, contas });
-      })
-      .catch((e) => {
-        if (!controller.signal.aborted && geracao === getGeneration())
-          setLista({ revisao, erro: mensagem(e) });
-      });
-    return () => controller.abort();
-  }, [request, getGeneration, revisao]);
-  const atual = lista?.revisao === revisao ? lista : undefined;
   const arvore = useMemo(
-    () => montarHierarquia(atual?.contas ?? []),
-    [atual?.contas],
+    () => montarHierarquia(planos.data ?? []),
+    [planos.data],
   );
   const expansao = useMemo(() => {
     const ids = new Set(expandidos);
@@ -93,7 +76,8 @@ export function usePlanoDeContasViewModel() {
     [arvore, termo, tipo, situacao, expansao, revelar],
   );
   const pais = arvore.nos.filter((n) => n.valido && n.nivel < 10);
-  const recarregar = () => setRevisao((r) => r + 1);
+  const recarregar = () =>
+    void queryClient.invalidateQueries({ queryKey: [RECURSOS.planoDeContas] });
   const abrir = async (modo: Modal["modo"], conta?: Plano, paiId?: number) => {
     if (bloqueio.current) return;
     detalhe.current?.abort();
@@ -200,8 +184,8 @@ export function usePlanoDeContasViewModel() {
     ocupado,
     erroAcao,
     aposGravacao,
-    erro: atual?.erro,
-    carregando: !atual,
+    erro: planos.isError ? mensagem(planos.error) : undefined,
+    carregando: planos.isPending,
     expansao,
     codigoRevelado: revelar,
     alterarBusca: (valor: string) => {
@@ -224,8 +208,8 @@ export function usePlanoDeContasViewModel() {
     alternar,
     tudoExpandido,
     podeAlternarTudo:
-      !!atual?.contas &&
-      !atual.erro &&
+      !!planos.data &&
+      !planos.isError &&
       !resultado.filtrando &&
       ramos.length > 0,
     alternarTudo: () =>

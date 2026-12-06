@@ -1,4 +1,6 @@
 import { useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { invalidarFinanceiro } from "@/lib/invalidar";
 import { useCadastro } from "@/app/cadastros/view-model/useCadastro";
 import type { CadastroApi } from "@/app/cadastros/model/cadastro";
 import {
@@ -10,6 +12,7 @@ import {
 import { lancarSaldoInicial } from "../model/saldo-inicial";
 
 export const useContaBancariaViewModel = () => {
+  const queryClient = useQueryClient();
   const pendente = useRef<ContaBancaria | null>(null);
   const [contaCriada, setContaCriada] = useState(false);
   const apiComSaldo = useMemo<
@@ -24,6 +27,7 @@ export const useContaBancariaViewModel = () => {
           setContaCriada(true);
           try {
             await lancarSaldoInicial(request, conta.id, saldoInicial);
+            void invalidarFinanceiro(queryClient);
           } catch (erro: unknown) {
             throw new Error(
               `A conta #${conta.id} foi criada, mas não foi possível confirmar o saldo inicial. ${erro instanceof Error ? erro.message : "Tente novamente."} Ao salvar novamente, será reenviado somente o saldo. Se houve falha de conexão, confira as movimentações antes de repetir.`,
@@ -36,7 +40,7 @@ export const useContaBancariaViewModel = () => {
         return conta;
       },
     }),
-    [],
+    [queryClient],
   );
   const vm = useCadastro(apiComSaldo, {
     nome: (item) => item.nome,

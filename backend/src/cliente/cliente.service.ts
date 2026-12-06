@@ -1,4 +1,6 @@
 import {
+  BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
   UnauthorizedException,
@@ -7,9 +9,41 @@ import { CreateClienteDto } from './dto/create-cliente.dto';
 import { UpdateClienteDto } from './dto/update-cliente.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Cliente } from './entities/cliente.entity';
-import { Repository } from 'typeorm';
+import { Not, Repository } from 'typeorm';
 import { User } from '@/users/entities/user.entity';
 import { PaginationQueryDto } from '@/common/dto/pagination-query.dto';
+import { PlanoDeConta } from '@/plano-de-contas/entities/plano-de-conta.entity';
+import { CentroDeCusto } from '@/centro-de-custo/entities/centro-de-custo.entity';
+import { NaturezaConta } from '@/plano-de-contas/dto/natureza-da-conta';
+
+const DOCUMENTO_DUPLICADO = 'Já existe um cadastro com este CPF ou CNPJ.';
+
+function getErrorCode(error: unknown): string | undefined {
+  if (typeof error !== 'object' || error === null || !('code' in error))
+    return undefined;
+  const { code } = error;
+  return typeof code === 'string' ? code : undefined;
+}
+
+/** Campos públicos do cadastro, sem o usuário criador. */
+const publico = (c: Cliente) => ({
+  id: c.id,
+  tipo: c.tipo,
+  documento: c.documento,
+  razaoSocial: c.razaoSocial,
+  nomeFantasia: c.nomeFantasia,
+  isActive: c.isActive,
+  email: c.email ?? null,
+  telefone: c.telefone ?? null,
+  chavePix: c.chavePix ?? null,
+  banco: c.banco ?? null,
+  agencia: c.agencia ?? null,
+  contaBancaria: c.contaBancaria ?? null,
+  planoReceberPadraoId: c.planoReceberPadraoId ?? null,
+  planoPagarPadraoId: c.planoPagarPadraoId ?? null,
+  centroDeCustoPadraoId: c.centroDeCustoPadraoId ?? null,
+  prazoPadraoDias: c.prazoPadraoDias ?? null,
+});
 
 @Injectable()
 export class ClienteService {
@@ -31,20 +65,16 @@ export class ClienteService {
       throw new UnauthorizedException('Usuário autenticado não encontrado.');
     }
 
+    await this.validarDocumentoUnico(createClienteDto.documento);
+    await this.validarPadroes(createClienteDto);
+
     const cliente = this.clienteRepository.create({
       ...createClienteDto,
       criadoPor: { id: user.id },
       isActive: true,
     });
 
-    const salvo = await this.clienteRepository.save(cliente);
-    return {
-      id: salvo.id,
-      nomeFantasia: salvo.nomeFantasia,
-      razaoSocial: salvo.razaoSocial,
-      cnpj: salvo.cnpj,
-      isActive: salvo.isActive,
-    };
+    return publico(await this.salvar(cliente));
   }
 
   async findAll({ page, limit }: PaginationQueryDto) {
@@ -55,7 +85,7 @@ export class ClienteService {
     });
 
     return {
-      data,
+      data: data.map(publico),
       meta: {
         page,
         total,
@@ -67,9 +97,9 @@ export class ClienteService {
   async findOne(id: number) {
     const clienteData = await this.clienteRepository.findOne({ where: { id } });
     if (!clienteData) {
-      throw new NotFoundException('Cliente não encontrada.');
+      throw new NotFoundException('Cliente não encontrado.');
     }
-    return clienteData;
+    return publico(clienteData);
   }
 
   async update(id: number, updateClienteDto: UpdateClienteDto) {
@@ -79,10 +109,14 @@ export class ClienteService {
     });
 
     if (!cliente) {
-      throw new NotFoundException('Cliente não encontrada.');
+      throw new NotFoundException('Cliente não encontrado.');
     }
 
-    return this.clienteRepository.save(cliente);
+    if (updateClienteDto.documento !== undefined)
+      await this.validarDocumentoUnico(updateClienteDto.documento, id);
+    await this.validarPadroes(updateClienteDto);
+
+    return publico(await this.salvar(cliente));
   }
 
   async remove(id: number) {
@@ -94,9 +128,53 @@ export class ClienteService {
     });
 
     if (!cliente) {
-      throw new NotFoundException('Cliente não encontrada.');
+      throw new NotFoundException('Cliente não encontrado.');
     }
 
-    return this.clienteRepository.save(cliente);
+    return publico(await this.clienteRepository.save(cliente));
+  }
+
+  private async salvar(cliente: Cliente) {
+    try {
+      return await this.clienteRepository.save(cliente);
+    } catch (error) {
+      // Corrida entre duas gravações do mesmo documento: o índice único decide.
+      if (getErrorCode(error) === '23505')
+        throw new ConflictException(DOCUMENTO_DUPLICADO);
+      throw error;
+    }
+  }
+
+  private async validarDocumentoUnico(documento: string, id?: number) {
+    const existente = await this.clienteRepository.findOne({
+      where: id === undefined ? { documento } : { documento, id: Not(id) },
+      select: { id: true },
+    });
+    if (existente) throw new ConflictException(DOCUMENTO_DUPLICADO);
+  }
+
+  /** Planos padrão devem ser analíticos e ativos; o centro padrão, ativo. */
+  private async validarPadroes(dto: UpdateClienteDto) {
+    const m = this.clienteRepository.manager;
+    for (const [id, nome] of [
+      [dto.planoReceberPadraoId, 'Plano padrão para contas a receber'],
+      [dto.planoPagarPadraoId, 'Plano padrão para contas a pagar'],
+    ] as const) {
+      if (id == null) continue;
+      const plano = await m.findOne(PlanoDeConta, { where: { id } });
+      if (!plano || !plano.isActive)
+        throw new BadRequestException(`${nome} inexistente ou inativo.`);
+      if (plano.natureza !== NaturezaConta.ANALITICA)
+        throw new BadRequestException(`${nome} deve ser analítico.`);
+    }
+    if (dto.centroDeCustoPadraoId != null) {
+      const centro = await m.findOne(CentroDeCusto, {
+        where: { id: dto.centroDeCustoPadraoId },
+      });
+      if (!centro || !centro.isActive)
+        throw new BadRequestException(
+          'Centro de custo padrão inexistente ou inativo.',
+        );
+    }
   }
 }

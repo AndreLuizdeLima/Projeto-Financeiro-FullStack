@@ -13,6 +13,7 @@ import {
 } from '@nestjs/common';
 import {
   FinanceiroValidacoesService,
+  Cliente,
   ContaBancaria,
   PlanoDeConta,
   criarBancoSimulado,
@@ -21,6 +22,7 @@ import {
 } from './testing/financeiro-test.helper';
 import { NaturezaConta } from '@/plano-de-contas/dto/natureza-da-conta';
 import { SituacaoConta } from './financeiro.enums';
+import { TipoCliente } from '@/cliente/cliente.enums';
 
 describe('FinanceiroValidacoesService — regras compartilhadas', () => {
   beforeEach(fixarHoje);
@@ -69,6 +71,28 @@ describe('FinanceiroValidacoesService — regras compartilhadas', () => {
         'Plano de contas deve ser analítico.',
       );
   });
+  it.each([
+    [TipoCliente.CLIENTE, TipoCliente.CLIENTE, true],
+    [TipoCliente.AMBOS, TipoCliente.FORNECEDOR, true],
+    [TipoCliente.FORNECEDOR, TipoCliente.FORNECEDOR, true],
+    [TipoCliente.FORNECEDOR, TipoCliente.CLIENTE, false],
+    [TipoCliente.CLIENTE, TipoCliente.FORNECEDOR, false],
+  ] as const)(
+    'cadastro %s usado como %s tem aceitação %s',
+    async (tipo, papel, aceito) => {
+      const { entityManager, repository } = criarBancoSimulado();
+      repository.findOne.mockResolvedValue({ id: 2, isActive: true, tipo });
+      const resultado = service.referencia(
+        entityManager,
+        Cliente,
+        2,
+        'Cliente',
+        papel,
+      );
+      if (aceito) await expect(resultado).resolves.toBeUndefined();
+      else await expect(resultado).rejects.toThrow(BadRequestException);
+    },
+  );
   it('valida todas as referências presentes no lançamento', async () => {
     const { entityManager, repository } = criarBancoSimulado();
     repository.findOne.mockResolvedValue({

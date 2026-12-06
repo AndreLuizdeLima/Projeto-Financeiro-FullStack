@@ -1,15 +1,19 @@
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { AuthState } from "./session";
 import { authSession } from "./session";
 import { buscarPerfil } from "./user-profile";
 import { chaves } from "@/lib/query-keys";
 
 export function useUserProfile(status: AuthState["status"]) {
-  const { data, isPending, isError } = useQuery({
-    queryKey: chaves.perfil,
-    queryFn: ({ signal }) => buscarPerfil(authSession.request, signal),
-    enabled: status === "authenticated",
-  });
+  const generation = useSyncExternalStore(
+    authSession.subscribe,
+    authSession.getGeneration,
+  );
+  const [resultado, setResultado] = useState<{
+    generation: number;
+    user?: UserProfile;
+    error?: string;
+  } | null>(null);
 
   const partes = data?.nome.trim().split(/\s+/) ?? [];
   const userInitials = partes.length

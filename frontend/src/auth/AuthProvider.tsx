@@ -10,15 +10,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     authSession.getSnapshot,
   );
   const profile = useUserProfile(state.status);
-  useEffect(
-    () =>
-      authSession.subscribe(() => {
-        // Sessão encerrada ou trocada: descarta todo o cache de dados.
-        if (authSession.getSnapshot().status === "unauthenticated")
-          queryClient.clear();
-      }),
-    [],
-  );
   useEffect(() => {
     void authSession.restore();
   }, []);

@@ -9,7 +9,7 @@ import Big from 'big.js';
 import { Conta } from './entities/conta.entity';
 import { Liquidacao } from './entities/liquidacao.entity';
 
-import { SituacaoConta } from './financeiro.enums';
+import { SituacaoConta, TipoConta } from './financeiro.enums';
 import { CreateContaDto } from './dto/create-conta.dto';
 
 import { FiltroFinanceiroDto } from './dto/filtro-financeiro.dto';
@@ -18,6 +18,11 @@ import { UpdateContaDto } from './dto/update-conta.dto';
 import { dinheiro, hoje } from './financeiro.utils';
 
 import { FinanceiroValidacoesService } from './financeiro-validacoes.service';
+import { TipoCliente } from '@/cliente/cliente.enums';
+
+/** Conta a receber pede um cliente; conta a pagar, um fornecedor. */
+const papelDaConta = (tipo: TipoConta) =>
+  tipo === TipoConta.RECEBER ? TipoCliente.CLIENTE : TipoCliente.FORNECEDOR;
 
 @Injectable()
 export class ContasService {
@@ -30,7 +35,7 @@ export class ContasService {
     if (new Big(dto.valorOriginal).lte(0))
       throw new BadRequestException('Valor deve ser positivo.');
     return this.db.transaction(async (m) => {
-      await this.validacoes.referencias(m, dto);
+      await this.validacoes.referencias(m, dto, papelDaConta(dto.tipo));
       return this.validacoes.apresentar(
         await m.save(
           Conta,
@@ -58,7 +63,7 @@ export class ContasService {
         )
       )
         throw new BadRequestException('Campo obrigatório não pode ser nulo.');
-      await this.validacoes.referencias(m, dto);
+      await this.validacoes.referencias(m, dto, papelDaConta(c.tipo));
       if (dto.valorOriginal !== undefined) {
         if (new Big(dto.valorOriginal).lte(0))
           throw new BadRequestException('Valor deve ser positivo.');

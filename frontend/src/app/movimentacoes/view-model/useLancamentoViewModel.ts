@@ -1,16 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import dayjs from "dayjs";
 import { useAuth } from "@/auth/useAuth";
 import { toast } from "@/components/ui/toast";
+import { mensagemDeErro } from "@/lib/erros";
+import { useBancos, usePlanos } from "@/lib/queries/lookups";
 import { mascaraValor } from "@/lib/mascara-valor";
-import {
-  carregarBancos,
-  carregarPlanos,
-  tipos,
-  type PlanoOpcao,
-  type TipoMovimento,
-} from "../model/movimentacoes";
-import type { ContaBancaria } from "@/app/contas-bancarias/model/contas-bancarias";
+import { opcoesPlano, tipos, type TipoMovimento } from "../model/movimentacoes";
 import {
   criarLancamento,
   validarLancamento,
@@ -35,55 +30,43 @@ export const useLancamentoViewModel = ({
   const [erros, setErros] = useState<ErrosLancamento>({});
   const [erroSalvar, setErroSalvar] = useState("");
   const [salvando, setSalvando] = useState(false);
-  const [tentativa, setTentativa] = useState(0);
-  const [carga, setCarga] = useState<{
-    tentativa: number;
-    bancos?: ContaBancaria[];
-    planos?: PlanoOpcao[];
-    erro?: string;
-  }>();
   const bloqueio = useRef(false);
   const montado = useRef(false);
   useEffect(() => {
     montado.current = true;
-    const controller = new AbortController();
-    const geracao = getGeneration();
-    Promise.all([
-      carregarBancos(request, controller.signal),
-      tipo === "TRANSFERENCIA"
-        ? Promise.resolve<PlanoOpcao[]>([])
-        : carregarPlanos(request, controller.signal),
-    ])
-      .then(([bancos, planos]) => {
-        if (!controller.signal.aborted && geracao === getGeneration())
-          setCarga({ tentativa, bancos, planos });
-      })
-      .catch((erro: unknown) => {
-        if (!controller.signal.aborted && geracao === getGeneration())
-          setCarga({
-            tentativa,
-            erro:
-              erro instanceof Error
-                ? erro.message
-                : "Não foi possível carregar as contas bancárias e os planos de contas.",
-          });
-      });
     return () => {
       montado.current = false;
-      controller.abort();
     };
-  }, [request, getGeneration, tentativa, tipo]);
-  const atual = carga?.tentativa === tentativa ? carga : undefined;
-  const bancos = atual?.bancos ?? [];
-  const planos = atual?.planos ?? [];
+  }, []);
   const exigePlano = tipo !== "TRANSFERENCIA";
+  const bancosQuery = useBancos();
+  const planosQuery = usePlanos();
+  const bancos = useMemo(() => bancosQuery.data ?? [], [bancosQuery.data]);
+  const planos = useMemo(
+    () => (exigePlano ? opcoesPlano(planosQuery.data ?? []) : []),
+    [exigePlano, planosQuery.data],
+  );
+  const carregando =
+    bancosQuery.isPending || (exigePlano && planosQuery.isPending);
+  const erroQuery = bancosQuery.isError
+    ? bancosQuery.error
+    : exigePlano && planosQuery.isError
+      ? planosQuery.error
+      : null;
+  const erroCarga = erroQuery
+    ? mensagemDeErro(
+        erroQuery,
+        "Não foi possível carregar as contas bancárias e os planos de contas.",
+      )
+    : undefined;
+  const pronto = !carregando && !erroCarga;
   const semContas =
-    !!atual?.bancos &&
+    pronto &&
     bancos.filter((b) => b.isActive).length <
       (tipo === "TRANSFERENCIA" ? 2 : 1);
-  const semPlanos = !!atual?.planos && exigePlano && planos.length === 0;
+  const semPlanos = pronto && exigePlano && planos.length === 0;
   const enviar = async () => {
-    if (bloqueio.current || !atual?.bancos || semContas || semPlanos) return;
+    if (bloqueio.current || !pronto || semContas || semPlanos) return;
     const validacao = validarLancamento(
       valores,
       bancos,
@@ -129,8 +112,8 @@ export const useLancamentoViewModel = ({
     erroSalvar,
     salvando,
     semContas: semContas || semPlanos,
-    carregando: !atual,
-    erroCarga: atual?.erro,
+    carregando,
+    erroCarga,
     hoje: dayjs().format("YYYY-MM-DD"),
     opcoes: bancos
       .filter((b) => b.isActive)
@@ -149,7 +132,10 @@ export const useLancamentoViewModel = ({
     fechar: () => {
       if (!bloqueio.current) fechar();
     },
-    tentarNovamente: () => setTentativa((t) => t + 1),
+    tentarNovamente: () => {
+      void bancosQuery.refetch();
+      void planosQuery.refetch();
+    },
     enviar,
   };
 };

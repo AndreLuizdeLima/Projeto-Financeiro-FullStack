@@ -16,6 +16,7 @@ export type Pagina<T> = {
 };
 export type Request = (path: string, init?: RequestInit) => Promise<Response>;
 export type CadastroApi<T, C, U> = {
+  recurso: string;
   listar: (
     request: Request,
     page: number,
@@ -44,6 +45,7 @@ export const criarCadastroApi = <T extends Registro, C, U>(
       }),
     );
   return {
+    recurso: path.replace(/^\//, ""),
     listar: async (request, page, signal) =>
       readJson<Pagina<T>>(
         await request(`${path}?page=${page}&limit=20`, { signal }),

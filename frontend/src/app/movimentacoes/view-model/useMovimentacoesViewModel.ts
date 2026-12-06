@@ -1,11 +1,19 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import dayjs from "dayjs";
 import debounce from "lodash/debounce";
 import type { DateRange } from "react-day-picker";
 import { useAuth } from "@/auth/useAuth";
+import { mensagemDeErro } from "@/lib/erros";
+import { invalidarFinanceiro } from "@/lib/invalidar";
+import { RECURSOS } from "@/lib/query-keys";
+import { useBancos } from "@/lib/queries/lookups";
 import type { ContaBancaria } from "@/app/contas-bancarias/model/contas-bancarias";
 import {
-  carregarBancos,
   consultar,
   dataFormatada,
   filtrosIniciais,
@@ -21,48 +29,29 @@ import {
   type TipoMovimento,
 } from "../model/movimentacoes";
 
-function useConsulta<T>(buscar: (signal: AbortSignal) => Promise<T>) {
-  const [revisao, setRevisao] = useState(0);
-  const [resultado, setResultado] = useState<{
-    buscar: typeof buscar;
-    revisao: number;
-    dados?: T;
-    erro?: string;
-  }>();
-  useEffect(() => {
-    const controller = new AbortController();
-    buscar(controller.signal)
-      .then((dados) => {
-        if (!controller.signal.aborted)
-          setResultado({ buscar, revisao, dados });
-      })
-      .catch((erro: unknown) => {
-        if (!controller.signal.aborted)
-          setResultado({
-            buscar,
-            revisao,
-            erro:
-              erro instanceof Error
-                ? erro.message
-                : "Não foi possível carregar os dados.",
-          });
-      });
-    return () => controller.abort();
-  }, [buscar, revisao]);
-  const atual =
-    resultado?.buscar === buscar && resultado.revisao === revisao
-      ? resultado
-      : undefined;
+function useConsulta<T>(
+  chave: readonly unknown[],
+  buscar: (signal: AbortSignal) => Promise<T>,
+  paginada = false,
+) {
+  const q = useQuery({
+    queryKey: chave,
+    queryFn: ({ signal }) => buscar(signal),
+    placeholderData: paginada ? keepPreviousData : undefined,
+  });
   return {
-    dados: atual?.dados,
-    erro: atual?.erro,
-    carregando: !atual,
-    recarregar: () => setRevisao((r) => r + 1),
+    dados: q.data,
+    erro: q.isError
+      ? mensagemDeErro(q.error, "Não foi possível carregar os dados.")
+      : undefined,
+    carregando: q.isPending,
+    recarregar: () => void q.refetch(),
   };
 }
 
 export const useMovimentacoesViewModel = () => {
   const { request } = useAuth();
+  const queryClient = useQueryClient();
   const [filtros, setFiltros] = useState(filtrosIniciais);
   const [consulta, setConsulta] = useState(() => ({ filtros, page: 1 }));
   const [modal, setModal] = useState<{
@@ -88,22 +77,22 @@ export const useMovimentacoesViewModel = () => {
     if (!validarPeriodo(filtros)) atualizar(filtros);
     return () => atualizar.cancel();
   }, [filtros, atualizar]);
-  const buscarLista = useCallback(
-    (signal: AbortSignal) =>
-      listar(request, consulta.filtros, consulta.page, signal),
-    [request, consulta],
+  const lista = useConsulta(
+    [RECURSOS.movimentacoes, "lista", consulta.filtros, consulta.page],
+    (signal) => listar(request, consulta.filtros, consulta.page, signal),
+    true,
   );
-  const buscarResumo = useCallback(
-    (signal: AbortSignal) => resumir(request, consulta.filtros, signal),
-    [request, consulta.filtros],
+  const resumo = useConsulta(
+    [RECURSOS.movimentacoes, "resumo", consulta.filtros],
+    (signal) => resumir(request, consulta.filtros, signal),
   );
-  const buscarBancos = useCallback(
-    (signal: AbortSignal) => carregarBancos(request, signal),
-    [request],
-  );
-  const lista = useConsulta(buscarLista);
-  const resumo = useConsulta(buscarResumo);
-  const bancos = useConsulta(buscarBancos);
+  const bancosQuery = useBancos();
+  const bancos = {
+    dados: bancosQuery.data,
+    carregando: bancosQuery.isPending,
+    erro: bancosQuery.isError ? mensagemDeErro(bancosQuery.error) : undefined,
+    recarregar: () => void bancosQuery.refetch(),
+  };
   const nomeBanco = (id: number | null) =>
     id === null
       ? "—"
@@ -123,8 +112,7 @@ export const useMovimentacoesViewModel = () => {
     fecharLancamento: () => setLancamento(null),
     lancamentoSalvo: () => {
       setLancamento(null);
-      lista.recarregar();
-      resumo.recarregar();
+      void invalidarFinanceiro(queryClient);
     },
     erroPeriodo,
     lista,
@@ -183,11 +171,9 @@ export const useMovimentoDetalhesViewModel = (
   bancos: ContaBancaria[] | undefined,
 ) => {
   const { request } = useAuth();
-  const buscar = useCallback(
-    (signal: AbortSignal) => consultar(request, id, signal),
-    [request, id],
+  const consulta = useConsulta([RECURSOS.movimentacoes, "id", id], (signal) =>
+    consultar(request, id, signal),
   );
-  const consulta = useConsulta(buscar);
   const m = consulta.dados;
   const nomeBanco = (id: number | null) =>
     id === null

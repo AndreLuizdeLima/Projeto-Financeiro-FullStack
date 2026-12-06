@@ -1,15 +1,11 @@
 import dayjs from "dayjs";
 import { readJson } from "@/lib/http";
-import type { Request, Pagina } from "@/app/cadastros/model/cadastro";
+import type { Request } from "@/app/cadastros/model/cadastro";
 import type { Conta, TipoConta } from "./contas";
+import { atendePapel, type Cliente } from "@/app/clientes/model/clientes";
+import { formatarDocumento } from "@/lib/documento";
 
 export type ReferenciaConta = { id: number; label: string; isActive: boolean };
-type Cliente = {
-  id: number;
-  razaoSocial: string;
-  cnpj: string;
-  isActive: boolean;
-};
 type Plano = {
   id: number;
   codigo: string;
@@ -52,45 +48,63 @@ export type ValoresConta = Omit<
 export type ErrosConta = Partial<Record<keyof ValoresConta, string>>;
 
 const clienteOpcao = (c: Cliente): ReferenciaConta => ({
-  ...c,
-  label: `${c.razaoSocial} · ${c.cnpj}`,
+  id: c.id,
+  isActive: c.isActive,
+  label: `${c.razaoSocial} · ${formatarDocumento(c.documento)}`,
 });
+
+/** Conta a receber pede um cliente; conta a pagar, um fornecedor. */
+export const papelDaConta = (tipo: TipoConta) =>
+  tipo === "RECEBER" ? "CLIENTE" : "FORNECEDOR";
+
+/**
+ * Padrões do cadastro a aplicar numa conta nova: plano do papel da conta,
+ * centro de custo e vencimento pela emissão mais o prazo.
+ */
+export const padroesDoCliente = (
+  cliente: Cliente | undefined,
+  tipo: TipoConta,
+  dataEmissao: string,
+) => {
+  if (!cliente) return {};
+  const plano =
+    tipo === "RECEBER"
+      ? cliente.planoReceberPadraoId
+      : cliente.planoPagarPadraoId;
+  return {
+    ...(plano != null && { planoDeContaId: plano }),
+    ...(cliente.centroDeCustoPadraoId != null && {
+      centroDeCustoId: cliente.centroDeCustoPadraoId,
+    }),
+    ...(cliente.prazoPadraoDias != null &&
+      dayjs(dataEmissao).isValid() && {
+        dataVencimento: dayjs(dataEmissao)
+          .add(cliente.prazoPadraoDias, "day")
+          .format("YYYY-MM-DD"),
+      }),
+  } satisfies Partial<ValoresConta>;
+};
 const planoOpcao = (p: Plano): ReferenciaConta => ({
   ...p,
   label: `${p.codigo} · ${p.nome}`,
 });
 const centroOpcao = (c: Centro): ReferenciaConta => ({ ...c, label: c.nome });
-const todasPaginas = async <T>(
-  request: Request,
-  path: string,
-  signal: AbortSignal,
-) => {
-  const itens: T[] = [];
-  for (let page = 1; ; page++) {
-    const pagina = await readJson<Pagina<T>>(
-      await request(`${path}?page=${page}&limit=100`, { signal }),
-    );
-    itens.push(...pagina.data);
-    if (!pagina.meta.hasNextPage) return itens;
-  }
-};
-export const carregarReferenciasConta = async (
-  request: Request,
-  signal: AbortSignal,
-): Promise<ReferenciasConta> => {
-  const [clientes, planos, centros] = await Promise.all([
-    todasPaginas<Cliente>(request, "/cliente", signal),
-    todasPaginas<Plano>(request, "/plano-de-contas", signal),
-    todasPaginas<Centro>(request, "/centro-de-custo", signal),
-  ]);
-  return {
-    clientes: clientes.filter((c) => c.isActive).map(clienteOpcao),
-    planos: planos
-      .filter((p) => p.isActive && p.natureza === "ANALITICA")
-      .map(planoOpcao),
-    centros: centros.filter((c) => c.isActive).map(centroOpcao),
-  };
-};
+export const montarReferenciasConta = (
+  dados: {
+    clientes: Cliente[];
+    planos: Plano[];
+    centros: Centro[];
+  },
+  tipo: TipoConta,
+): ReferenciasConta => ({
+  clientes: dados.clientes
+    .filter((c) => c.isActive && atendePapel(c.tipo, papelDaConta(tipo)))
+    .map(clienteOpcao),
+  planos: dados.planos
+    .filter((p) => p.isActive && p.natureza === "ANALITICA")
+    .map(planoOpcao),
+  centros: dados.centros.filter((c) => c.isActive).map(centroOpcao),
+});
 export const consultarConta = async (
   request: Request,
   id: number,

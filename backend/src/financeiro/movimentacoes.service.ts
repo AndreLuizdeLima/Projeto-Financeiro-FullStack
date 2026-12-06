@@ -17,6 +17,7 @@ import { dinheiro, hoje } from './financeiro.utils';
 
 import { ContaBancaria } from '@/conta-bancaria/entities/conta-bancaria.entity';
 
+import { TipoCliente } from '@/cliente/cliente.enums';
 import { FinanceiroValidacoesService } from './financeiro-validacoes.service';
 
 @Injectable()
@@ -85,7 +86,16 @@ export class MovimentacoesService {
         'Informe o plano de contas da entrada ou saída avulsa.',
       );
     return this.db.transaction(async (m) => {
-      await this.validacoes.referencias(m, dto);
+      // Entrada vem de um cliente; saída vai para um fornecedor.
+      await this.validacoes.referencias(
+        m,
+        dto,
+        dto.tipo === TipoMovimento.ENTRADA
+          ? TipoCliente.CLIENTE
+          : dto.tipo === TipoMovimento.SAIDA
+            ? TipoCliente.FORNECEDOR
+            : undefined,
+      );
       for (const id of [
         ...new Set([origem, destino].filter((v): v is number => v !== null)),
       ].sort((a, b) => a - b))

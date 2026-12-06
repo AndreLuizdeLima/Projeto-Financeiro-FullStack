@@ -1,5 +1,5 @@
 import { readJson } from "@/lib/http";
-import type { Pagina, Request } from "@/app/cadastros/model/cadastro";
+import type { Request } from "@/app/cadastros/model/cadastro";
 import type { TipoConta } from "./contas";
 
 export type PreviaLiquidacao = {
@@ -37,50 +37,21 @@ export type ResultadoLiquidacao = {
   liquidacao: { valorTotal: string };
 };
 
-const listarOpcoes = async <T>(
-  request: Request,
-  path: string,
-  signal: AbortSignal,
-) => {
-  const itens: T[] = [];
-  for (let page = 1; ; page++) {
-    const pagina = await readJson<Pagina<T>>(
-      await request(`${path}?page=${page}&limit=100`, { signal }),
-    );
-    itens.push(...pagina.data);
-    if (!pagina.meta.hasNextPage) return itens;
-  }
-};
-export const carregarOpcoesLiquidacao = async (
-  request: Request,
-  signal: AbortSignal,
-): Promise<OpcoesLiquidacao> => {
-  const [bancos, formas] = await Promise.all([
-    listarOpcoes<{
-      id: number;
-      nome: string;
-      conta: string;
-      isActive: boolean;
-    }>(request, "/conta-bancaria", signal),
-    listarOpcoes<{ id: number; nome: string; isActive: boolean }>(
-      request,
-      "/formas-recebimento",
-      signal,
-    ),
-  ]);
-  return {
-    bancos: bancos
-      .filter((b) => b.isActive)
-      .map((b) => ({
-        id: b.id,
-        isActive: b.isActive,
-        label: `${b.nome} · ${b.conta}`,
-      })),
-    formas: formas
-      .filter((f) => f.isActive)
-      .map((f) => ({ id: f.id, isActive: f.isActive, label: f.nome })),
-  };
-};
+export const montarOpcoesLiquidacao = (
+  bancos: { id: number; nome: string; conta: string; isActive: boolean }[],
+  formas: { id: number; nome: string; isActive: boolean }[],
+): OpcoesLiquidacao => ({
+  bancos: bancos
+    .filter((b) => b.isActive)
+    .map((b) => ({
+      id: b.id,
+      isActive: b.isActive,
+      label: `${b.nome} · ${b.conta}`,
+    })),
+  formas: formas
+    .filter((f) => f.isActive)
+    .map((f) => ({ id: f.id, isActive: f.isActive, label: f.nome })),
+});
 export const consultarPreviaLiquidacao = async (
   request: Request,
   id: number,

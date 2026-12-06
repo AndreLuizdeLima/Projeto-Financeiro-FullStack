@@ -3,6 +3,7 @@ import { UnauthorizedException } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { TipoDeContaBancaria } from '@/conta-bancaria/dto/tipo-de-conta.enum';
+import { TipoCliente } from '@/cliente/cliente.enums';
 
 // Isola o grafo circular das entidades no ambiente de testes ESM.
 jest.unstable_mockModule('@/users/entities/user.entity', () => ({
@@ -28,9 +29,20 @@ const { FormasRecebimento } =
   (await import('@/formas-recebimento/entities/formas-recebimento.entity')) as typeof import('@/formas-recebimento/entities/formas-recebimento.entity');
 
 const cliente = {
-  nomeFantasia: 'Cliente',
+  tipo: TipoCliente.AMBOS,
+  documento: '11222333000181',
   razaoSocial: 'Cliente Ltda',
-  cnpj: '12345678000199',
+  nomeFantasia: 'Cliente',
+  email: null,
+  telefone: null,
+  chavePix: null,
+  banco: null,
+  agencia: null,
+  contaBancaria: null,
+  planoReceberPadraoId: null,
+  planoPagarPadraoId: null,
+  centroDeCustoPadraoId: null,
+  prazoPadraoDias: null,
 };
 const conta = {
   nome: 'Banco',
@@ -82,6 +94,8 @@ describe.each(casos)('Resposta pública na criação: $titulo', (caso) => {
     };
     // Simula uma entidade salva com dados adicionais: a resposta deve usar uma lista explícita de campos públicos.
     const registros = {
+      // Nenhum documento repetido: o cliente pode ser criado.
+      findOne: jest.fn<() => Promise<object | null>>().mockResolvedValue(null),
       create: jest.fn<(dados: object) => object>((dados) => dados),
       save: jest.fn<() => Promise<object>>().mockResolvedValue({
         id: 42,

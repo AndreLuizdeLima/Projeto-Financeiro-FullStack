@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { useUserProfile } from "./useUserProfile";
 import { AuthContext } from "./auth-context";
 import { authSession } from "./session";
+import { queryClient } from "@/lib/query-client";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const state = useSyncExternalStore(

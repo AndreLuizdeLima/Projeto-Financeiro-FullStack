@@ -1,7 +1,8 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { AuthState } from "./session";
 import { authSession } from "./session";
-import { buscarPerfil, type UserProfile } from "./user-profile";
+import { buscarPerfil } from "./user-profile";
+import { chaves } from "@/lib/query-keys";
 
 export function useUserProfile(status: AuthState["status"]) {
   const generation = useSyncExternalStore(
@@ -14,44 +15,7 @@ export function useUserProfile(status: AuthState["status"]) {
     error?: string;
   } | null>(null);
 
-  useEffect(
-    () =>
-      authSession.subscribe(() => {
-        if (authSession.getSnapshot().status !== "authenticated")
-          setResultado(null);
-      }),
-    [],
-  );
-
-  useEffect(() => {
-    if (status !== "authenticated") return;
-    const controller = new AbortController();
-    buscarPerfil(authSession.request, controller.signal)
-      .then((user) => {
-        if (
-          !controller.signal.aborted &&
-          authSession.getGeneration() === generation
-        )
-          setResultado({ generation, user });
-      })
-      .catch(() => {
-        if (
-          !controller.signal.aborted &&
-          authSession.getGeneration() === generation
-        )
-          setResultado({
-            generation,
-            error: "Não foi possível carregar seu perfil.",
-          });
-      });
-    return () => controller.abort();
-  }, [status, generation]);
-
-  const atual =
-    status === "authenticated" && resultado?.generation === generation
-      ? resultado
-      : null;
-  const partes = atual?.user?.nome.trim().split(/\s+/) ?? [];
+  const partes = data?.nome.trim().split(/\s+/) ?? [];
   const userInitials = partes.length
     ? `${partes[0][0]}${partes.length > 1 ? partes[partes.length - 1][0] : ""}`.toLocaleUpperCase(
         "pt-BR",
@@ -59,9 +23,9 @@ export function useUserProfile(status: AuthState["status"]) {
     : "?";
 
   return {
-    user: atual?.user,
-    userLoading: status === "authenticated" && atual === null,
-    userError: atual?.error,
+    user: data,
+    userLoading: status === "authenticated" && isPending,
+    userError: isError ? "Não foi possível carregar seu perfil." : undefined,
     userInitials,
   };
 }

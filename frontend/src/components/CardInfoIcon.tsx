@@ -18,6 +18,11 @@ const colors = {
     bg: "bg-blue-500/20",
     border: "border-l-blue-500",
   },
+  amber: {
+    text: "text-amber-700",
+    bg: "bg-amber-500/20",
+    border: "border-l-amber-500",
+  },
   gray: {
     text: "text-gray-700",
     bg: "bg-gray-500/20",
@@ -33,6 +38,8 @@ export interface CardInfoIconProps {
   icon: ReactNode;
   color: ColorType;
   loading?: boolean;
+  /** Linha complementar abaixo do valor (variação, quantidade etc.). */
+  detail?: ReactNode;
 }
 
 const CardInfoIcon = ({
@@ -41,13 +48,14 @@ const CardInfoIcon = ({
   icon,
   color,
   loading = false,
+  detail,
 }: CardInfoIconProps) => {
   const colorClasses = colors[color];
 
   return (
     <Card
       aria-busy={loading}
-      className={`border-l-4 bg-card ${colorClasses.border}`}
+      className={`h-full border-l-4 bg-card ${colorClasses.border}`}
     >
       <CardContent className="relative">
         <div
@@ -60,6 +68,11 @@ const CardInfoIcon = ({
             >
               {value}
             </span>
+            {detail && (
+              <span className="mt-1 block text-xs text-muted-foreground">
+                {detail}
+              </span>
+            )}
           </div>
           <div
             aria-hidden="true"

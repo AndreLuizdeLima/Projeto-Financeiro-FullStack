@@ -1,7 +1,9 @@
 import { useCallback, useRef, useState } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { useAuth } from "@/auth/useAuth";
 import { ApiError } from "@/lib/http";
+import { mensagemDeErro } from "@/lib/erros";
 import { toast } from "@/components/ui/toast";
 import { login } from "../model/login";
 
@@ -12,10 +14,13 @@ export const useCardLogin = () => {
     email: "",
     password: "",
   });
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const pending = useRef(false);
   const auth = useAuth();
   const navigate = useNavigate();
+  const mutation = useMutation({
+    meta: { erroInline: true },
+    mutationFn: login,
+  });
   const handleSetFormValue = useCallback(
     (key: keyof FormValueInputType, value: string) => {
       setFormValue((prev) => ({ ...prev, [key]: value }));
@@ -26,26 +31,29 @@ export const useCardLogin = () => {
   async function submitForm() {
     if (pending.current) return;
     pending.current = true;
-    setIsSubmitting(true);
     const generation = auth.getGeneration();
     try {
-      const tokens = await login(formValue);
+      const tokens = await mutation.mutateAsync(formValue);
       if (auth.login(tokens, generation)) navigate("/", { replace: true });
     } catch (cause) {
       if (auth.getGeneration() === generation)
         toast.add({
           type: "error",
           title: "Erro ao fazer login",
-          description:
-            cause instanceof ApiError
-              ? cause.message
-              : "Não foi possível entrar. Tente novamente.",
+          description: mensagemDeErro(
+            cause instanceof ApiError ? cause : null,
+            "Não foi possível entrar. Tente novamente.",
+          ),
         });
     } finally {
       pending.current = false;
-      setIsSubmitting(false);
     }
   }
 
-  return { formValue, handleSetFormValue, submitForm, isSubmitting };
+  return {
+    formValue,
+    handleSetFormValue,
+    submitForm,
+    isSubmitting: mutation.isPending,
+  };
 };

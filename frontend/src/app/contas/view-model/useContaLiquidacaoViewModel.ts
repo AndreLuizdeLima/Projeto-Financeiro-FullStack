@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/auth/useAuth";
 import { ApiError } from "@/lib/http";
+import { mensagemDeErro } from "@/lib/erros";
+import { RECURSOS } from "@/lib/query-keys";
+import { useBancos, useFormas } from "@/lib/queries/lookups";
 import { toast } from "@/components/ui/toast";
 import { formatarData, formatarValor, type TipoConta } from "../model/contas";
 import {
-  carregarOpcoesLiquidacao,
+  montarOpcoesLiquidacao,
   consultarPreviaLiquidacao,
   liquidarConta,
-  type OpcoesLiquidacao,
-  type PreviaLiquidacao,
 } from "../model/conta-liquidacao";
 
 export type ContaLiquidacaoProps = {
@@ -19,10 +21,7 @@ export type ContaLiquidacaoProps = {
   aoConcluir: () => void;
   aoAtualizar: () => void;
 };
-const mensagem = (erro: unknown) =>
-  erro instanceof Error
-    ? erro.message
-    : "Não foi possível concluir a solicitação.";
+const mensagem = (erro: unknown) => mensagemDeErro(erro);
 
 export const useContaLiquidacaoViewModel = ({
   id,
@@ -32,22 +31,7 @@ export const useContaLiquidacaoViewModel = ({
   aoAtualizar,
 }: ContaLiquidacaoProps) => {
   const { request, getGeneration } = useAuth();
-  const [consulta, setConsulta] = useState<{
-    dataPagamento?: string;
-    revisao: number;
-  }>({ revisao: 0 });
-  const [resultado, setResultado] = useState<{
-    chave: typeof consulta;
-    dados?: PreviaLiquidacao;
-    erro?: string;
-    bloqueada?: boolean;
-  }>();
-  const [tentativaOpcoes, setTentativaOpcoes] = useState(0);
-  const [carga, setCarga] = useState<{
-    tentativa: number;
-    dados?: OpcoesLiquidacao;
-    erro?: string;
-  }>();
+  const [dataPagamento, setDataPagamento] = useState<string>();
   const [bancoId, setBancoId] = useState<number | null>(null);
   const [formaId, setFormaId] = useState<number | null>(null);
   const [erros, setErros] = useState<{ banco?: string; forma?: string }>({});
@@ -55,8 +39,6 @@ export const useContaLiquidacaoViewModel = ({
   const [salvando, setSalvando] = useState(false);
   const ocupado = useRef(false);
   const montado = useRef(false);
-  const leituraPrevia = useRef<AbortController | null>(null);
-  const leituraOpcoes = useRef<AbortController | null>(null);
 
   useEffect(() => {
     montado.current = true;
@@ -65,61 +47,51 @@ export const useContaLiquidacaoViewModel = ({
     };
   }, []);
 
+  // A prévia calcula juros e multa na data: nunca vem do cache.
+  const previaQuery = useQuery({
+    queryKey: [RECURSOS.contas, "previa", id, dataPagamento],
+    queryFn: async ({ signal }) => {
+      const dados = await consultarPreviaLiquidacao(
+        request,
+        id,
+        signal,
+        dataPagamento,
+      );
+      if (dados.conta.tipo !== tipo)
+        throw new ApiError(409, "Esta conta não pertence ao tipo desta tela.");
+      return dados;
+    },
+    staleTime: 0,
+    gcTime: 0,
+  });
+  const previa = previaQuery.data;
+  const erroPreviaBruto = previaQuery.isError ? previaQuery.error : undefined;
+  const bloqueada =
+    erroPreviaBruto instanceof ApiError &&
+    (erroPreviaBruto.status === 409 || erroPreviaBruto.status === 404);
   useEffect(() => {
-    const controller = new AbortController();
-    leituraOpcoes.current = controller;
-    const geracao = getGeneration();
-    carregarOpcoesLiquidacao(request, controller.signal)
-      .then((dados) => {
-        if (!controller.signal.aborted && geracao === getGeneration())
-          setCarga({ tentativa: tentativaOpcoes, dados });
-      })
-      .catch((erro: unknown) => {
-        if (!controller.signal.aborted && geracao === getGeneration())
-          setCarga({ tentativa: tentativaOpcoes, erro: mensagem(erro) });
-      });
-    return () => controller.abort();
-  }, [request, getGeneration, tentativaOpcoes]);
+    if (bloqueada) aoAtualizar();
+  }, [bloqueada, aoAtualizar]);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    leituraPrevia.current = controller;
-    const geracao = getGeneration();
-    consultarPreviaLiquidacao(
-      request,
-      id,
-      controller.signal,
-      consulta.dataPagamento,
-    )
-      .then((dados) => {
-        if (controller.signal.aborted || geracao !== getGeneration()) return;
-        if (dados.conta.tipo !== tipo) {
-          setResultado({
-            chave: consulta,
-            bloqueada: true,
-            erro: "Esta conta não pertence ao tipo desta tela.",
-          });
-          aoAtualizar();
-          return;
-        }
-        setResultado({ chave: consulta, dados });
-      })
-      .catch((erro: unknown) => {
-        if (controller.signal.aborted || geracao !== getGeneration()) return;
-        const bloqueada =
-          erro instanceof ApiError &&
-          (erro.status === 409 || erro.status === 404);
-        setResultado({ chave: consulta, erro: mensagem(erro), bloqueada });
-        if (bloqueada) aoAtualizar();
-      });
-    return () => controller.abort();
-  }, [request, getGeneration, id, tipo, consulta, aoAtualizar]);
+  // Mantém a identificação da conta visível enquanto a prévia recalcula.
+  const [ultimaPrevia, setUltimaPrevia] = useState(previa);
+  if (previa && previa !== ultimaPrevia) setUltimaPrevia(previa);
+  const identificacao = previa ?? ultimaPrevia;
 
-  const atual = resultado?.chave === consulta ? resultado : undefined;
-  const previa = atual?.dados;
-  const identificacao = resultado?.dados;
-  const opcoesAtuais = carga?.tentativa === tentativaOpcoes ? carga : undefined;
-  const opcoes = opcoesAtuais?.dados;
+  const bancosQuery = useBancos();
+  const formasQuery = useFormas();
+  const opcoes = useMemo(
+    () =>
+      bancosQuery.data && formasQuery.data
+        ? montarOpcoesLiquidacao(bancosQuery.data, formasQuery.data)
+        : undefined,
+    [bancosQuery.data, formasQuery.data],
+  );
+  const erroOpcoesBruto = bancosQuery.isError
+    ? bancosQuery.error
+    : formasQuery.isError
+      ? formasQuery.error
+      : undefined;
   const semBancos = !!opcoes && !opcoes.bancos.length;
   const semFormas = !!opcoes && !opcoes.formas.length;
   const podeConfirmar =
@@ -140,9 +112,9 @@ export const useContaLiquidacaoViewModel = ({
     [previa],
   );
 
-  const alterarData = useCallback((dataPagamento: string) => {
+  const alterarData = useCallback((data: string) => {
     if (ocupado.current) return;
-    setConsulta((atual) => ({ dataPagamento, revisao: atual.revisao + 1 }));
+    setDataPagamento(data);
     setErroSalvar("");
   }, []);
   const alterarBanco = useCallback((id: number | null) => {
@@ -158,16 +130,15 @@ export const useContaLiquidacaoViewModel = ({
     setErroSalvar("");
   }, []);
   const tentarPrevia = useCallback(() => {
-    if (!ocupado.current)
-      setConsulta((atual) => ({ ...atual, revisao: atual.revisao + 1 }));
-  }, []);
+    if (!ocupado.current) void previaQuery.refetch();
+  }, [previaQuery]);
   const tentarOpcoes = useCallback(() => {
-    if (!ocupado.current) setTentativaOpcoes((atual) => atual + 1);
-  }, []);
+    if (ocupado.current) return;
+    if (bancosQuery.isError) void bancosQuery.refetch();
+    if (formasQuery.isError) void formasQuery.refetch();
+  }, [bancosQuery, formasQuery]);
   const voltar = useCallback(() => {
     if (ocupado.current) return;
-    leituraPrevia.current?.abort();
-    leituraOpcoes.current?.abort();
     fechar();
   }, [fechar]);
 
@@ -207,10 +178,8 @@ export const useContaLiquidacaoViewModel = ({
       if (!montado.current || geracao !== getGeneration()) return;
       setErroSalvar(mensagem(erro));
       if (erro instanceof ApiError && erro.status === 409) {
-        setConsulta((atual) => ({
-          dataPagamento: previa.dataPagamento,
-          revisao: atual.revisao + 1,
-        }));
+        setDataPagamento(previa.dataPagamento);
+        void previaQuery.refetch();
       }
     } finally {
       ocupado.current = false;
@@ -227,6 +196,7 @@ export const useContaLiquidacaoViewModel = ({
     id,
     tipo,
     aoConcluir,
+    previaQuery,
   ]);
 
   return {
@@ -248,14 +218,14 @@ export const useContaLiquidacaoViewModel = ({
     vencimento: identificacao
       ? formatarData(identificacao.conta.dataVencimento)
       : "—",
-    dataPagamento: consulta.dataPagamento ?? previa?.dataPagamento ?? "",
+    dataPagamento: dataPagamento ?? previa?.dataPagamento ?? "",
     dataMinima: identificacao?.conta.dataEmissao,
     dataMaxima: identificacao?.dataAtual,
-    carregandoPrevia: !atual,
-    erroPrevia: atual?.erro,
-    bloqueada: !!atual?.bloqueada,
-    carregandoOpcoes: !opcoesAtuais,
-    erroOpcoes: opcoesAtuais?.erro,
+    carregandoPrevia: previaQuery.isPending,
+    erroPrevia: erroPreviaBruto ? mensagem(erroPreviaBruto) : undefined,
+    bloqueada,
+    carregandoOpcoes: !opcoes && !erroOpcoesBruto,
+    erroOpcoes: erroOpcoesBruto ? mensagem(erroOpcoesBruto) : undefined,
     opcoes,
     semBancos,
     semFormas,

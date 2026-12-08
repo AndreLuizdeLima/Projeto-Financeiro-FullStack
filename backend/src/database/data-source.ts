@@ -1,15 +1,15 @@
 import 'reflect-metadata';
 import { join } from 'node:path';
 import { DataSource } from 'typeorm';
-import { User } from '@/users/entities/user.entity';
-import { Cliente } from '@/cliente/entities/cliente.entity';
-import { ContaBancaria } from '@/conta-bancaria/entities/conta-bancaria.entity';
-import { CentroDeCusto } from '@/centro-de-custo/entities/centro-de-custo.entity';
-import { FormasRecebimento } from '@/formas-recebimento/entities/formas-recebimento.entity';
-import { PlanoDeConta } from '@/plano-de-contas/entities/plano-de-conta.entity';
-import { Conta } from '@/financeiro/entities/conta.entity';
-import { Liquidacao } from '@/financeiro/entities/liquidacao.entity';
-import { Movimento } from '@/financeiro/entities/movimento.entity';
+import { User } from '@/core/users/entities/user.entity';
+import { Cliente } from '@/modules/financeiro/cliente/entities/cliente.entity';
+import { ContaBancaria } from '@/modules/financeiro/conta-bancaria/entities/conta-bancaria.entity';
+import { CentroDeCusto } from '@/modules/financeiro/centro-de-custo/entities/centro-de-custo.entity';
+import { FormasRecebimento } from '@/modules/financeiro/formas-recebimento/entities/formas-recebimento.entity';
+import { PlanoDeConta } from '@/modules/financeiro/plano-de-contas/entities/plano-de-conta.entity';
+import { Conta } from '@/modules/financeiro/operacoes/entities/conta.entity';
+import { Liquidacao } from '@/modules/financeiro/operacoes/entities/liquidacao.entity';
+import { Movimento } from '@/modules/financeiro/operacoes/entities/movimento.entity';
 
 export default new DataSource({
   type: 'postgres',

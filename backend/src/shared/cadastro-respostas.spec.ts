@@ -2,6 +2,8 @@ import { describe, expect, it, jest } from '@jest/globals';
 import { UnauthorizedException } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
+import type { FindOneOptions } from 'typeorm';
+import type { User as UserEntity } from '@/core/users/entities/user.entity';
 import { TipoDeContaBancaria } from '@/modules/financeiro/conta-bancaria/dto/tipo-de-conta.enum';
 import { TipoCliente } from '@/modules/financeiro/cliente/cliente.enums';
 
@@ -89,7 +91,7 @@ describe.each(casos)('Resposta pública na criação: $titulo', (caso) => {
   const preparar = async (usuario: object | null = { id: 7 }) => {
     const usuarios = {
       findOne: jest
-        .fn<() => Promise<object | null>>()
+        .fn<(options: FindOneOptions<UserEntity>) => Promise<object | null>>()
         .mockResolvedValue(usuario),
     };
     // Simula uma entidade salva com dados adicionais: a resposta deve usar uma lista explícita de campos públicos.

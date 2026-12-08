@@ -1,7 +1,5 @@
 import {
   Landmark,
-  ReceiptText,
-  LayoutDashboard,
   Users,
   BookOpen,
 } from "lucide-react";

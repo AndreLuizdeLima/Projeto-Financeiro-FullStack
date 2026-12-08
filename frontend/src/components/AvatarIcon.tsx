@@ -37,7 +37,7 @@ const AvatarIcon = () => {
                 </>
               ) : null}
               <Badge className="mt-4 font-semibold" variant="info">
-                v2026.2.1
+                v2026.3.1
               </Badge>
             </div>
             <Button variant={"default"} onClick={() => logout()}>

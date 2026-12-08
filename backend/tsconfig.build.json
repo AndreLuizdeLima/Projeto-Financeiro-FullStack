@@ -5,6 +5,6 @@
     "test",
     "dist",
     "**/*spec.ts",
-    "src/financeiro/testing/**"
+    "src/modules/financeiro/operacoes/testing/**"
   ]
 }

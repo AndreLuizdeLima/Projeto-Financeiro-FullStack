@@ -1,3 +1,5 @@
+import { FinanceiroModule } from './modules/financeiro/financeiro.module';
+import { FiscalModule } from './modules/fiscal/fiscal.module';
 import { HealthController } from './health.controller';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigType } from '@nestjs/config';
@@ -5,16 +7,8 @@ import { TypeOrmModule, TypeOrmModuleOptions } from '@nestjs/typeorm';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import databaseConfig from './config/database.config';
-import { UsersModule } from './users/users.module';
-import { AuthModule } from './auth/auth.module';
-import { ClienteModule } from './cliente/cliente.module';
-import { FormasRecebimentoModule } from './formas-recebimento/formas-recebimento.module';
-import { CentroDeCustoModule } from './centro-de-custo/centro-de-custo.module';
-import { ContaBancariaModule } from './conta-bancaria/conta-bancaria.module';
-import { PlanoDeContasModule } from './plano-de-contas/plano-de-contas.module';
-import { ContasModule } from './contas/contas.module';
-import { MovimentacoesModule } from './movimentacoes/movimentacoes.module';
-import { DashboardModule } from './dashboard/dashboard.module';
+import { UsersModule } from './core/users/users.module';
+import { AuthModule } from './core/auth/auth.module';
 
 @Module({
   imports: [
@@ -37,16 +31,10 @@ import { DashboardModule } from './dashboard/dashboard.module';
         synchronize: config.synchronize,
       }),
     }),
+    FinanceiroModule,
+    FiscalModule,
     UsersModule,
     AuthModule,
-    ClienteModule,
-    FormasRecebimentoModule,
-    CentroDeCustoModule,
-    ContaBancariaModule,
-    PlanoDeContasModule,
-    MovimentacoesModule,
-    ContasModule,
-    DashboardModule,
   ],
   controllers: [AppController, HealthController],
   providers: [AppService],

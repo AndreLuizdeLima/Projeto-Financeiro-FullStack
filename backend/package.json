@@ -18,8 +18,8 @@
     "test:cov": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
-    "test:financeiro": "npm test -- --runInBand --testPathPatterns=src/financeiro/",
-    "test:financeiro:cov": "npm run test:financeiro -- --coverage --collectCoverageFrom=financeiro/*.service.ts --collectCoverageFrom=financeiro/financeiro.utils.ts",
+    "test:financeiro": "npm test -- --runInBand --testPathPatterns=src/modules/financeiro/",
+    "test:financeiro:cov": "npm run test:financeiro -- --coverage --collectCoverageFrom=modules/financeiro/operacoes/*.service.ts --collectCoverageFrom=modules/financeiro/operacoes/financeiro.utils.ts",
     "deploy:database": "node dist/database/deploy.js"
   },
   "dependencies": {

@@ -1,5 +1,4 @@
 import {
-  Building2,
   Landmark,
   Wallet,
   FolderTree,
@@ -61,7 +60,6 @@ export const financeiroNavigationItems: NavigationItem[] = [
     to: "/formas-de-recebimento",
     icon: Wallet,
   },
-  { id: "clientes", label: "Clientes", to: "/clientes", icon: Building2 },
   {
     id: "contas-bancarias",
     label: "Contas bancárias",

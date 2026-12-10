@@ -1,5 +1,6 @@
 import {
   Landmark,
+  Settings,
   Users,
   BookOpen,
 } from "lucide-react";
@@ -37,11 +38,11 @@ export const futureModules = [
 ];
 
 export const sharedNavigationItems: NavigationItem[] = [
-  { id: "usuarios", label: "Usuários", to: "/usuarios", icon: Users },
+  { id: "configuracoes", label: "Configurações", to: "/configuracoes", icon: Settings },
 ];
 
 export function moduleForPath(pathname: string, search = ""): BusinessModule {
-  const isGlobal = sharedNavigationItems.some(
+  const isGlobal = pathname === "/usuarios" || sharedNavigationItems.some(
     ({ to }) => pathname === to || pathname.startsWith(`${to}/`),
   );
   if (isGlobal) {

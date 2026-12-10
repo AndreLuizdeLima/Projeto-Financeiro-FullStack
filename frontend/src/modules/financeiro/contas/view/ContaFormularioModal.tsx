@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { SeletorPesquisavel } from "@/components/ui/seletor-pesquisavel";
 import { CampoData } from "@/components/ui/campo-data";
-import { Campo } from "@/modules/financeiro/cadastros/view/Campo";
+import { Campo } from "@/core/cadastros/view/Campo";
 import {
   useContaFormularioViewModel,
   type ContaFormularioProps,

@@ -1,6 +1,6 @@
 import dayjs from "dayjs";
 import { readJson } from "@/lib/http";
-import type { Request, Pagina } from "@/modules/financeiro/cadastros/model/cadastro";
+import type { Request, Pagina } from "@/core/cadastros/model/cadastro";
 
 export const tipos = {
   ENTRADA: "Entrada",

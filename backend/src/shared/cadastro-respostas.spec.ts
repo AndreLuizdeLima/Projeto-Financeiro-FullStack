@@ -5,7 +5,7 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import type { FindOneOptions } from 'typeorm';
 import type { User as UserEntity } from '@/core/users/entities/user.entity';
 import { TipoDeContaBancaria } from '@/modules/financeiro/conta-bancaria/dto/tipo-de-conta.enum';
-import { TipoCliente } from '@/modules/financeiro/cliente/cliente.enums';
+import { TipoCliente } from '@/modules/cadastros/cliente/cliente.enums';
 
 // Isola o grafo circular das entidades no ambiente de testes ESM.
 jest.unstable_mockModule('@/core/users/entities/user.entity', () => ({
@@ -14,9 +14,9 @@ jest.unstable_mockModule('@/core/users/entities/user.entity', () => ({
 const { User } =
   (await import('@/core/users/entities/user.entity')) as typeof import('@/core/users/entities/user.entity');
 const { ClienteService } =
-  (await import('@/modules/financeiro/cliente/cliente.service')) as typeof import('@/modules/financeiro/cliente/cliente.service');
+  (await import('@/modules/cadastros/cliente/cliente.service')) as typeof import('@/modules/cadastros/cliente/cliente.service');
 const { Cliente } =
-  (await import('@/modules/financeiro/cliente/entities/cliente.entity')) as typeof import('@/modules/financeiro/cliente/entities/cliente.entity');
+  (await import('@/modules/cadastros/cliente/entities/cliente.entity')) as typeof import('@/modules/cadastros/cliente/entities/cliente.entity');
 const { ContaBancariaService } =
   (await import('@/modules/financeiro/conta-bancaria/conta-bancaria.service')) as typeof import('@/modules/financeiro/conta-bancaria/conta-bancaria.service');
 const { ContaBancaria } =

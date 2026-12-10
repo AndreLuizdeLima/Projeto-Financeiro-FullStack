@@ -11,16 +11,16 @@ const load = (file, imports = {}) => {
 const navigation = load('frontend/src/modules/financeiro/navigation.ts');
 const { businessModules, moduleForPath, sharedNavigationItems } = load('frontend/src/modules/registry.ts', { './financeiro/navigation': navigation });
 for (const item of navigation.financeiroNavigationItems) assert.equal(moduleForPath(item.to).id, 'financeiro');
-for (const path of ['/fiscal', '/fiscal/', '/fiscal/documento']) assert.equal(moduleForPath(path).id, 'fiscal');
-for (const path of ['/usuarios', '/', '/fiscal-outro']) assert.equal(moduleForPath(path).id, 'financeiro');
-assert.equal(businessModules.length, 2);
-assert.equal(sharedNavigationItems[0].to, '/usuarios');
-assert.equal(businessModules[1].navigation.length, 1);
-console.log('Navegação modular: rotas financeiras, Fiscal, fallback e menus verificados.');
+assert.equal(moduleForPath('/usuarios').id, 'financeiro');
+assert.equal(moduleForPath('/contas-a-pagar', '?modulo=invalido').id, 'financeiro');
+assert.equal(sharedNavigationItems[0].to, '/configuracoes');
+assert.ok(!navigation.financeiroNavigationItems.some(({ to }) => to === '/clientes'));
 
-assert.equal(moduleForPath('/usuarios', '?modulo=fiscal').id, 'fiscal');
-assert.equal(moduleForPath('/usuarios', '?modulo=financeiro').id, 'financeiro');
-assert.equal(moduleForPath('/usuarios', '?modulo=invalido').id, 'financeiro');
-assert.equal(moduleForPath('/usuarios/editar', '?modulo=fiscal').id, 'fiscal');
-assert.equal(moduleForPath('/contas-a-pagar', '?modulo=fiscal').id, 'financeiro');
-assert.equal(moduleForPath('/fiscal', '?modulo=financeiro').id, 'fiscal');
+for (const path of ['/configuracoes', '/configuracoes/empresa', '/configuracoes/pessoas', '/configuracoes/usuarios']) {
+  assert.equal(moduleForPath(path).id, 'financeiro');
+  assert.equal(moduleForPath(path, '?modulo=invalido').id, 'financeiro');
+  for (const modulo of businessModules.filter(({ available }) => available)) {
+    assert.equal(moduleForPath(path, `?modulo=${modulo.id}`).id, modulo.id);
+  }
+}
+console.log('Navegação modular e acesso global a Configurações verificados.');

@@ -22,7 +22,7 @@ import {
 } from './testing/financeiro-test.helper';
 import { NaturezaConta } from '@/modules/financeiro/plano-de-contas/dto/natureza-da-conta';
 import { SituacaoConta } from './financeiro.enums';
-import { TipoCliente } from '@/modules/financeiro/cliente/cliente.enums';
+import { TipoCliente } from '@/modules/cadastros/cliente/cliente.enums';
 
 describe('FinanceiroValidacoesService — regras compartilhadas', () => {
   beforeEach(fixarHoje);
@@ -72,6 +72,8 @@ describe('FinanceiroValidacoesService — regras compartilhadas', () => {
       );
   });
   it.each([
+    [null, TipoCliente.CLIENTE, false],
+    [null, TipoCliente.FORNECEDOR, false],
     [TipoCliente.CLIENTE, TipoCliente.CLIENTE, true],
     [TipoCliente.AMBOS, TipoCliente.FORNECEDOR, true],
     [TipoCliente.FORNECEDOR, TipoCliente.FORNECEDOR, true],

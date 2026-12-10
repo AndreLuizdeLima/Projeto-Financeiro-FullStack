@@ -1,3 +1,4 @@
+import { CadastrosModule } from './modules/cadastros/cadastros.module';
 import { FinanceiroModule } from './modules/financeiro/financeiro.module';
 import { FiscalModule } from './modules/fiscal/fiscal.module';
 import { HealthController } from './health.controller';
@@ -31,6 +32,8 @@ import { AuthModule } from './core/auth/auth.module';
         synchronize: config.synchronize,
       }),
     }),
+    CadastrosModule,
+
     FinanceiroModule,
     FiscalModule,
     UsersModule,

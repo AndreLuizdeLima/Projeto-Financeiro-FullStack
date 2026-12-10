@@ -24,19 +24,22 @@ export const cnpjValido = (cnpj: string) => {
 export const documentoValido = (documento: string) =>
   documento.length === 11 ? cpfValido(documento) : cnpjValido(documento);
 
-/** Máscara de CPF até 11 dígitos; a partir do 12º, de CNPJ. */
-export const formatarDocumento = (valor: string) => {
-  const d = somenteDigitos(valor).slice(0, 14);
-  if (d.length <= 11)
-    return d
-      .replace(/^(\d{3})(\d)/, "$1.$2")
-      .replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3")
-      .replace(/\.(\d{3})(\d{1,2})$/, ".$1-$2");
-  return d
+export const formatarCnpj = (valor: string) =>
+  somenteDigitos(valor)
+    .slice(0, 14)
     .replace(/^(\d{2})(\d)/, "$1.$2")
     .replace(/^(\d{2})\.(\d{3})(\d)/, "$1.$2.$3")
     .replace(/\.(\d{3})(\d)/, ".$1/$2")
     .replace(/(\d{4})(\d)/, "$1-$2");
+
+/** Máscara de CPF até 11 dígitos; a partir do 12º, de CNPJ. */
+export const formatarDocumento = (valor: string) => {
+  const d = somenteDigitos(valor);
+  if (d.length > 11) return formatarCnpj(d);
+  return d
+    .replace(/^(\d{3})(\d)/, "$1.$2")
+    .replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3")
+    .replace(/\.(\d{3})(\d{1,2})$/, ".$1-$2");
 };
 
 export const tipoPessoa = (documento: string) =>

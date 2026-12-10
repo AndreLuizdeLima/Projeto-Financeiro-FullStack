@@ -22,7 +22,7 @@ import {
   type ValorContraparte,
 } from './clientes.calculos';
 import { dataReferencia, type TipoConta } from './pagar-receber.calculos';
-import { TipoCliente } from '@/modules/financeiro/cliente/cliente.enums';
+import { TipoCliente } from '@/modules/cadastros/cliente/cliente.enums';
 import { deslocarMes, primeiroDia, ultimoDia } from './visao-geral.calculos';
 
 /** Quantidade de contrapartes em cada ranking. */

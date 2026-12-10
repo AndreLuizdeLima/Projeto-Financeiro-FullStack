@@ -7,7 +7,7 @@ export const chaves = {
 };
 
 export const RECURSOS = {
-  cliente: "cliente",
+  pessoas: "pessoas",
   centroDeCusto: "centro-de-custo",
   formaRecebimento: "formas-recebimento",
   usuario: "users",

@@ -1,6 +1,6 @@
 import dayjs from "dayjs";
 import { readJson } from "@/lib/http";
-import type { Request } from "@/modules/financeiro/cadastros/model/cadastro";
+import type { Request } from "@/core/cadastros/model/cadastro";
 
 export const decimalSaldo = (valor: string) =>
   valor

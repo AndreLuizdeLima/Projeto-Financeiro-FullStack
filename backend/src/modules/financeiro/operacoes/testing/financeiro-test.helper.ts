@@ -23,7 +23,7 @@ export const { ContaBancaria } =
 export const { PlanoDeConta } =
   (await import('@/modules/financeiro/plano-de-contas/entities/plano-de-conta.entity')) as typeof import('@/modules/financeiro/plano-de-contas/entities/plano-de-conta.entity');
 export const { Cliente } =
-  (await import('@/modules/financeiro/cliente/entities/cliente.entity')) as typeof import('@/modules/financeiro/cliente/entities/cliente.entity');
+  (await import('@/modules/cadastros/cliente/entities/cliente.entity')) as typeof import('@/modules/cadastros/cliente/entities/cliente.entity');
 export const { FinanceiroValidacoesService } =
   (await import('../financeiro-validacoes.service')) as typeof import('../financeiro-validacoes.service');
 export const { ContasService } =

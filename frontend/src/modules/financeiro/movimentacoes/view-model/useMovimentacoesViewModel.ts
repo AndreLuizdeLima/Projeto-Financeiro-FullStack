@@ -10,7 +10,8 @@ import type { DateRange } from "react-day-picker";
 import { useAuth } from "@/auth/useAuth";
 import { mensagemDeErro } from "@/lib/erros";
 import { invalidarFinanceiro } from "@/lib/invalidar";
-import { RECURSOS } from "@/lib/query-keys";
+import { chaves, RECURSOS } from "@/lib/query-keys";
+import { api as pessoasApi } from "@/modules/configuracoes/pessoas/model/clientes";
 import { useBancos } from "@/modules/financeiro/queries/lookups";
 import type { ContaBancaria } from "@/modules/financeiro/contas-bancarias/model/contas-bancarias";
 import {
@@ -175,6 +176,14 @@ export const useMovimentoDetalhesViewModel = (
     consultar(request, id, signal),
   );
   const m = consulta.dados;
+  const pessoaId = m?.clienteId ?? undefined;
+  const pessoa = useQuery({
+    queryKey: chaves.detalhe(RECURSOS.pessoas, pessoaId),
+    queryFn: ({ signal }) => pessoaId === undefined
+      ? Promise.resolve(null)
+      : pessoasApi.consultar(request, pessoaId, signal),
+    enabled: pessoaId !== undefined,
+  });
   const nomeBanco = (id: number | null) =>
     id === null
       ? "—"
@@ -198,7 +207,7 @@ export const useMovimentoDetalhesViewModel = (
           ],
           ["Liquidação", m.liquidacaoId ?? "—"],
           ["Movimentação original", m.estornoDeId ?? "—"],
-          ["Cliente (ID)", m.clienteId ?? "—"],
+          ["Pessoa", pessoa.data?.razaoSocial ?? (pessoaId === undefined ? "—" : `#${pessoaId}`)],
           ["Plano de contas (ID)", m.planoDeContaId ?? "—"],
           ["Centro de custo (ID)", m.centroDeCustoId ?? "—"],
           ["Forma de recebimento (ID)", m.formaRecebimentoId ?? "—"],

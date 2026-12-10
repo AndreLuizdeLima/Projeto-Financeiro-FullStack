@@ -1,20 +1,16 @@
+import { validarPreferenciasFinanceiras } from '@/modules/financeiro/operacoes/preferencias-pessoa';
 import {
-  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { CreateClienteDto } from './dto/create-cliente.dto';
-import { UpdateClienteDto } from './dto/update-cliente.dto';
+import { CriarPessoaDto, AtualizarPessoaDto } from './dto/pessoa.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Cliente } from './entities/cliente.entity';
-import { Not, Repository } from 'typeorm';
+import { IsNull, Not, Repository } from 'typeorm';
 import { User } from '@/core/users/entities/user.entity';
 import { PaginationQueryDto } from '@/shared/dto/pagination-query.dto';
-import { PlanoDeConta } from '@/modules/financeiro/plano-de-contas/entities/plano-de-conta.entity';
-import { CentroDeCusto } from '@/modules/financeiro/centro-de-custo/entities/centro-de-custo.entity';
-import { NaturezaConta } from '@/modules/financeiro/plano-de-contas/dto/natureza-da-conta';
 
 const DOCUMENTO_DUPLICADO = 'Já existe um cadastro com este CPF ou CNPJ.';
 
@@ -55,7 +51,7 @@ export class ClienteService {
     private readonly userRepository: Repository<User>,
   ) {}
 
-  async create(createClienteDto: CreateClienteDto, criadoPorId: number) {
+  async create(createClienteDto: CriarPessoaDto, criadoPorId: number) {
     const user = await this.userRepository.findOne({
       where: { id: criadoPorId },
       select: { id: true },
@@ -66,10 +62,15 @@ export class ClienteService {
     }
 
     await this.validarDocumentoUnico(createClienteDto.documento);
-    await this.validarPadroes(createClienteDto);
+    await validarPreferenciasFinanceiras(
+      this.clienteRepository.manager,
+      createClienteDto,
+    );
 
     const cliente = this.clienteRepository.create({
       ...createClienteDto,
+      tipo: createClienteDto.tipo ?? null,
+      nomeFantasia: createClienteDto.nomeFantasia ?? '',
       criadoPor: { id: user.id },
       isActive: true,
     });
@@ -77,8 +78,9 @@ export class ClienteService {
     return publico(await this.salvar(cliente));
   }
 
-  async findAll({ page, limit }: PaginationQueryDto) {
+  async findAll({ page, limit }: PaginationQueryDto, financeiro = false) {
     const [data, total] = await this.clienteRepository.findAndCount({
+      where: financeiro ? { tipo: Not(IsNull()) } : {},
       skip: (page - 1) * limit,
       take: limit,
       order: { id: 'DESC' },
@@ -94,18 +96,22 @@ export class ClienteService {
     };
   }
 
-  async findOne(id: number) {
-    const clienteData = await this.clienteRepository.findOne({ where: { id } });
+  async findOne(id: number, financeiro = false) {
+    const clienteData = await this.clienteRepository.findOne({
+      where: financeiro ? { id, tipo: Not(IsNull()) } : { id },
+    });
     if (!clienteData) {
       throw new NotFoundException('Cliente não encontrado.');
     }
     return publico(clienteData);
   }
 
-  async update(id: number, updateClienteDto: UpdateClienteDto) {
+  async update(id: number, updateClienteDto: AtualizarPessoaDto) {
+    const { nomeFantasia, ...alteracoes } = updateClienteDto;
     const cliente = await this.clienteRepository.preload({
       id,
-      ...updateClienteDto,
+      ...alteracoes,
+      nomeFantasia: nomeFantasia === null ? '' : nomeFantasia,
     });
 
     if (!cliente) {
@@ -114,7 +120,10 @@ export class ClienteService {
 
     if (updateClienteDto.documento !== undefined)
       await this.validarDocumentoUnico(updateClienteDto.documento, id);
-    await this.validarPadroes(updateClienteDto);
+    await validarPreferenciasFinanceiras(
+      this.clienteRepository.manager,
+      updateClienteDto,
+    );
 
     return publico(await this.salvar(cliente));
   }
@@ -151,30 +160,5 @@ export class ClienteService {
       select: { id: true },
     });
     if (existente) throw new ConflictException(DOCUMENTO_DUPLICADO);
-  }
-
-  /** Planos padrão devem ser analíticos e ativos; o centro padrão, ativo. */
-  private async validarPadroes(dto: UpdateClienteDto) {
-    const m = this.clienteRepository.manager;
-    for (const [id, nome] of [
-      [dto.planoReceberPadraoId, 'Plano padrão para contas a receber'],
-      [dto.planoPagarPadraoId, 'Plano padrão para contas a pagar'],
-    ] as const) {
-      if (id == null) continue;
-      const plano = await m.findOne(PlanoDeConta, { where: { id } });
-      if (!plano || !plano.isActive)
-        throw new BadRequestException(`${nome} inexistente ou inativo.`);
-      if (plano.natureza !== NaturezaConta.ANALITICA)
-        throw new BadRequestException(`${nome} deve ser analítico.`);
-    }
-    if (dto.centroDeCustoPadraoId != null) {
-      const centro = await m.findOne(CentroDeCusto, {
-        where: { id: dto.centroDeCustoPadraoId },
-      });
-      if (!centro || !centro.isActive)
-        throw new BadRequestException(
-          'Centro de custo padrão inexistente ou inativo.',
-        );
-    }
   }
 }

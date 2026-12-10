@@ -16,7 +16,8 @@ export const usePageSidebarViewModel = () => {
   }));
 
   const items = markActive(activeModule.navigation);
-  const generalItems = markActive(sharedNavigationItems).map((item) => ({
+  const generalItems = sharedNavigationItems.map((item) => ({
+    isActive: !!matchPath({ path: item.to, end: false }, pathname),
     ...item,
     to: `${item.to}?modulo=${encodeURIComponent(activeModule.id)}`,
   }));

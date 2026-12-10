@@ -1,5 +1,5 @@
 import { readJson } from "@/lib/http";
-import type { Request } from "@/modules/financeiro/cadastros/model/cadastro";
+import type { Request } from "@/core/cadastros/model/cadastro";
 import type { TipoConta } from "./contas";
 
 export type PreviaLiquidacao = {

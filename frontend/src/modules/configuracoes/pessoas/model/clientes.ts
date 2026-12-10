@@ -1,7 +1,7 @@
 import {
   criarCadastroApi,
   type Registro,
-} from "@/modules/financeiro/cadastros/model/cadastro";
+} from "@/core/cadastros/model/cadastro";
 
 export const TIPOS_CLIENTE = {
   CLIENTE: "Cliente",
@@ -11,7 +11,7 @@ export const TIPOS_CLIENTE = {
 export type TipoCliente = keyof typeof TIPOS_CLIENTE;
 
 export interface CriarCliente {
-  tipo: TipoCliente;
+  tipo: TipoCliente | null;
   documento: string;
   razaoSocial: string;
   nomeFantasia: string;
@@ -29,11 +29,11 @@ export interface CriarCliente {
 export type AtualizarCliente = Partial<CriarCliente> & { isActive: boolean };
 export type Cliente = Registro & CriarCliente;
 export const api = criarCadastroApi<Cliente, CriarCliente, AtualizarCliente>(
-  "/cliente",
+  "/pessoas",
 );
 
 /** Contas a receber pedem um cliente; contas a pagar, um fornecedor. */
 export const atendePapel = (
-  tipo: TipoCliente,
+  tipo: TipoCliente | null,
   papel: "CLIENTE" | "FORNECEDOR",
 ) => tipo === "AMBOS" || tipo === papel;

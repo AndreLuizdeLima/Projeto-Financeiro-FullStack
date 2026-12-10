@@ -18,7 +18,7 @@ import { UpdateContaDto } from './dto/update-conta.dto';
 import { dinheiro, hoje } from './financeiro.utils';
 
 import { FinanceiroValidacoesService } from './financeiro-validacoes.service';
-import { TipoCliente } from '@/modules/financeiro/cliente/cliente.enums';
+import { TipoCliente } from '@/modules/cadastros/cliente/cliente.enums';
 
 /** Conta a receber pede um cliente; conta a pagar, um fornecedor. */
 const papelDaConta = (tipo: TipoConta) =>
@@ -63,7 +63,10 @@ export class ContasService {
         )
       )
         throw new BadRequestException('Campo obrigatório não pode ser nulo.');
-      await this.validacoes.referencias(m, dto, papelDaConta(c.tipo));
+      const referencias = { ...dto };
+      // Uma edição pode manter o vínculo histórico de uma pessoa desativada.
+      if (referencias.clienteId === c.clienteId) delete referencias.clienteId;
+      await this.validacoes.referencias(m, referencias, papelDaConta(c.tipo));
       if (dto.valorOriginal !== undefined) {
         if (new Big(dto.valorOriginal).lte(0))
           throw new BadRequestException('Valor deve ser positivo.');

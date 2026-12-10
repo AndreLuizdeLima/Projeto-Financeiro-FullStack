@@ -10,7 +10,7 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 import { User } from '@/core/users/entities/user.entity';
-import { Cliente } from '@/modules/financeiro/cliente/entities/cliente.entity';
+import { Cliente } from '@/modules/cadastros/cliente/entities/cliente.entity';
 import { PlanoDeConta } from '@/modules/financeiro/plano-de-contas/entities/plano-de-conta.entity';
 import { CentroDeCusto } from '@/modules/financeiro/centro-de-custo/entities/centro-de-custo.entity';
 import { TipoConta, SituacaoConta } from '../financeiro.enums';

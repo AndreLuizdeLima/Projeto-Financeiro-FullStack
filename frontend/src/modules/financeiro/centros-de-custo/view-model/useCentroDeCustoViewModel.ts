@@ -1,4 +1,4 @@
-import { useCadastro } from "@/modules/financeiro/cadastros/view-model/useCadastro";
+import { useCadastro } from "@/core/cadastros/view-model/useCadastro";
 import { api } from "../model/centros-de-custo";
 export const useCentroDeCustoViewModel = () =>
   useCadastro(api, {

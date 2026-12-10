@@ -17,8 +17,13 @@ export class Cliente {
   @PrimaryGeneratedColumn()
   id!: number;
 
-  @Column({ type: 'enum', enum: TipoCliente, default: TipoCliente.AMBOS })
-  tipo!: TipoCliente;
+  @Column({
+    type: 'enum',
+    enum: TipoCliente,
+    nullable: true,
+    default: TipoCliente.AMBOS,
+  })
+  tipo!: TipoCliente | null;
 
   @Column({ length: 100 })
   nomeFantasia!: string;

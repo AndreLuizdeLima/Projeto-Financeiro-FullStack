@@ -35,12 +35,12 @@ export class ClienteController {
 
   @Get()
   findAll(@Query() pagination: PaginationQueryDto) {
-    return this.clienteService.findAll(pagination);
+    return this.clienteService.findAll(pagination, true);
   }
 
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number) {
-    return this.clienteService.findOne(id);
+    return this.clienteService.findOne(id, true);
   }
 
   @Patch(':id')

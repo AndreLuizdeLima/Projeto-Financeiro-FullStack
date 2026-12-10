@@ -1,7 +1,7 @@
 import {
   criarCadastroApi,
   type Registro,
-} from "@/modules/financeiro/cadastros/model/cadastro";
+} from "@/core/cadastros/model/cadastro";
 export interface CriarCentroDeCusto {
   nome: string;
 }

@@ -39,7 +39,7 @@ export const useDashboardViewModel = () => {
             bancos: bancos.data,
             centros: centros.data,
             planos: planos.data,
-            clientes: clientes.data,
+            clientes: clientes.data.filter((pessoa) => pessoa.tipo !== null),
           })
         : montarOpcoesFiltros({
             bancos: [],

@@ -1,4 +1,4 @@
-import { Campo } from "@/modules/financeiro/cadastros/view/Campo";
+import { Campo } from "@/core/cadastros/view/Campo";
 
 import {
   useFormaRecebimentoFormularioViewModel,

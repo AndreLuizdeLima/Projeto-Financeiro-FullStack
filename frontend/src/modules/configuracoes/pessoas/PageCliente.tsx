@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import { CadastroView, type Coluna } from "@/modules/financeiro/cadastros/view/CadastroView";
+import { CadastroView, type Coluna } from "@/core/cadastros/view/CadastroView";
 import { formatarDocumento, formatarTelefone } from "@/lib/documento";
 import { TIPOS_CLIENTE, type Cliente } from "./model/clientes";
 import { useClienteViewModel } from "./view-model/useClienteViewModel";
@@ -10,18 +10,16 @@ const colunas: Coluna<Cliente>[] = [
     titulo: "Nome",
     valor: (item) => (
       <div className="flex flex-col">
-        <span className="font-medium">{item.nomeFantasia}</span>
-        <span className="text-xs text-muted-foreground">
-          {item.razaoSocial}
-        </span>
+        <span className="font-medium">{item.nomeFantasia || item.razaoSocial}</span>
+        {item.nomeFantasia && <span className="text-xs text-muted-foreground">{item.razaoSocial}</span>}
       </div>
     ),
   },
   {
-    titulo: "Tipo",
+    titulo: "Papel financeiro",
     valor: (item) => (
       <Badge variant="outline" className="whitespace-nowrap">
-        {TIPOS_CLIENTE[item.tipo]}
+        {item.tipo ? TIPOS_CLIENTE[item.tipo] : "Sem habilitação"}
       </Badge>
     ),
   },
@@ -55,8 +53,8 @@ const PageCliente = () => {
   const vm = useClienteViewModel();
   return (
     <CadastroView
-      titulo="Clientes e fornecedores"
-      singular="Cliente ou fornecedor"
+      titulo="Pessoas"
+      singular="Pessoa"
       colunas={colunas}
       vm={vm}
       largura="2xl"

@@ -1,4 +1,4 @@
-import { CadastroView, type Coluna } from "@/modules/financeiro/cadastros/view/CadastroView";
+import { CadastroView, type Coluna } from "@/core/cadastros/view/CadastroView";
 import { type Usuario } from "./model/usuarios";
 import { useUsuarioViewModel } from "./view-model/useUsuarioViewModel";
 import { UsuarioFormulario } from "./view/UsuarioFormulario";

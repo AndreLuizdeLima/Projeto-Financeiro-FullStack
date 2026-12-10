@@ -2,8 +2,8 @@ import {
   useFormulario,
   obrigatorio,
   type Erros,
-} from "@/modules/financeiro/cadastros/view-model/useFormulario";
-import type { FormularioProps } from "@/modules/financeiro/cadastros/model/cadastro";
+} from "@/core/cadastros/view-model/useFormulario";
+import type { FormularioProps } from "@/core/cadastros/model/cadastro";
 import {
   type Usuario,
   type CriarUsuario,

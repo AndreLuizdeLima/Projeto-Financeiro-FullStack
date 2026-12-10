@@ -1,5 +1,5 @@
 import { CentroDeCusto } from '@/modules/financeiro/centro-de-custo/entities/centro-de-custo.entity';
-import { Cliente } from '@/modules/financeiro/cliente/entities/cliente.entity';
+import { Cliente } from '@/modules/cadastros/cliente/entities/cliente.entity';
 import { ContaBancaria } from '@/modules/financeiro/conta-bancaria/entities/conta-bancaria.entity';
 import { FormasRecebimento } from '@/modules/financeiro/formas-recebimento/entities/formas-recebimento.entity';
 import { PlanoDeConta } from '@/modules/financeiro/plano-de-contas/entities/plano-de-conta.entity';

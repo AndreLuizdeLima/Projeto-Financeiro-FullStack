@@ -1,8 +1,9 @@
+import { Empresa } from '@/modules/cadastros/empresa/empresa.entity';
 import 'reflect-metadata';
 import { join } from 'node:path';
 import { DataSource } from 'typeorm';
 import { User } from '@/core/users/entities/user.entity';
-import { Cliente } from '@/modules/financeiro/cliente/entities/cliente.entity';
+import { Cliente } from '@/modules/cadastros/cliente/entities/cliente.entity';
 import { ContaBancaria } from '@/modules/financeiro/conta-bancaria/entities/conta-bancaria.entity';
 import { CentroDeCusto } from '@/modules/financeiro/centro-de-custo/entities/centro-de-custo.entity';
 import { FormasRecebimento } from '@/modules/financeiro/formas-recebimento/entities/formas-recebimento.entity';
@@ -21,6 +22,8 @@ export default new DataSource({
   entities: [
     User,
     Cliente,
+    Empresa,
+
     ContaBancaria,
     CentroDeCusto,
     FormasRecebimento,

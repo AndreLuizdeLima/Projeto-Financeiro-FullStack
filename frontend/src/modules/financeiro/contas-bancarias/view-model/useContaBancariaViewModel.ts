@@ -1,8 +1,8 @@
 import { useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { invalidarFinanceiro } from "@/lib/invalidar";
-import { useCadastro } from "@/modules/financeiro/cadastros/view-model/useCadastro";
-import type { CadastroApi } from "@/modules/financeiro/cadastros/model/cadastro";
+import { useCadastro } from "@/core/cadastros/view-model/useCadastro";
+import type { CadastroApi } from "@/core/cadastros/model/cadastro";
 import {
   api,
   type ContaBancaria,

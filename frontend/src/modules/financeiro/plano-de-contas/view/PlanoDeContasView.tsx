@@ -10,7 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
-import { Campo } from "@/modules/financeiro/cadastros/view/Campo";
+import { Campo } from "@/core/cadastros/view/Campo";
 import { Label } from "@/components/ui/label";
 import {
   Select,

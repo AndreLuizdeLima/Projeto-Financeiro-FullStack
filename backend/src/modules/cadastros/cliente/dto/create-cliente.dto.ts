@@ -34,8 +34,11 @@ export class CreateClienteDto {
   @IsDocumento()
   documento!: string;
 
-  @IsString({ message: 'Informe a razão social.' })
-  @IsNotEmpty({ message: 'Informe a razão social.' })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsString({ message: 'Informe o nome completo ou a razão social.' })
+  @IsNotEmpty({ message: 'Informe o nome completo ou a razão social.' })
   @MaxLength(100, { message: 'Use até 100 caracteres.' })
   razaoSocial!: string;
 

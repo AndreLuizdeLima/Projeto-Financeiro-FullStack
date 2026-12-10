@@ -1,5 +1,5 @@
-import { Campo } from "@/modules/financeiro/cadastros/view/Campo";
-import { FormularioAcoes } from "@/modules/financeiro/cadastros/view/FormularioAcoes";
+import { Campo } from "@/core/cadastros/view/Campo";
+import { FormularioAcoes } from "@/core/cadastros/view/FormularioAcoes";
 import { SeletorPesquisavel } from "@/components/ui/seletor-pesquisavel";
 import {
   Select,

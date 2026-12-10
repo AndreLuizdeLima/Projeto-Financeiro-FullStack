@@ -1,4 +1,4 @@
-import { CadastroView, type Coluna } from "@/modules/financeiro/cadastros/view/CadastroView";
+import { CadastroView, type Coluna } from "@/core/cadastros/view/CadastroView";
 import { tiposConta, type ContaBancaria } from "./model/contas-bancarias";
 import { useContaBancariaViewModel } from "./view-model/useContaBancariaViewModel";
 import { ContaBancariaFormulario } from "./view/ContaBancariaFormulario";

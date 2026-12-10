@@ -1,3 +1,6 @@
+import PagePessoas from "@/modules/configuracoes/pessoas/PageCliente";
+import PageEmpresa from "@/modules/configuracoes/empresa/PageEmpresa";
+import { ConfiguracoesLayout, RedirecionarConfiguracoes } from "@/modules/configuracoes/ConfiguracoesLayout";
 import { financeiroRoutes } from "@/modules/financeiro/routes/routes";
 import { fiscalRoutes } from "@/modules/fiscal/routes/routes";
 import PageUsuario from "@/core/usuarios/PageUsuario";
@@ -20,7 +23,18 @@ export const router = createBrowserRouter([
         children: [
           ...financeiroRoutes,
           ...fiscalRoutes,
-          { path: "usuarios", element: <PageUsuario /> },
+          { path: "clientes", element: <RedirecionarConfiguracoes pagina="pessoas" /> },
+          { path: "usuarios", element: <RedirecionarConfiguracoes pagina="usuarios" /> },
+          {
+            path: "configuracoes",
+            element: <ConfiguracoesLayout />,
+            children: [
+              { index: true, element: <RedirecionarConfiguracoes pagina="empresa" /> },
+              { path: "empresa", element: <PageEmpresa /> },
+              { path: "pessoas", element: <PagePessoas /> },
+              { path: "usuarios", element: <PageUsuario /> },
+            ],
+          },
         ],
       },
     ],

@@ -1,7 +1,7 @@
 import {
   criarCadastroApi,
   type Registro,
-} from "@/modules/financeiro/cadastros/model/cadastro";
+} from "@/core/cadastros/model/cadastro";
 export type TipoConta = "ContaCorrente" | "ContaPoupanca" | "ContaSalario";
 export const tiposConta: Record<TipoConta, string> = {
   ContaCorrente: "Conta corrente",

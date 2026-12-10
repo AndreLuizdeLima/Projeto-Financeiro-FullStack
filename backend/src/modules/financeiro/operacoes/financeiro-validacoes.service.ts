@@ -18,13 +18,13 @@ import { SituacaoConta } from './financeiro.enums';
 import { FiltroFinanceiroDto } from './dto/filtro-financeiro.dto';
 
 import { hoje } from './financeiro.utils';
-import { Cliente } from '@/modules/financeiro/cliente/entities/cliente.entity';
+import { Cliente } from '@/modules/cadastros/cliente/entities/cliente.entity';
 
 import { PlanoDeConta } from '@/modules/financeiro/plano-de-contas/entities/plano-de-conta.entity';
 import { CentroDeCusto } from '@/modules/financeiro/centro-de-custo/entities/centro-de-custo.entity';
 import { FormasRecebimento } from '@/modules/financeiro/formas-recebimento/entities/formas-recebimento.entity';
 import { NaturezaConta } from '@/modules/financeiro/plano-de-contas/dto/natureza-da-conta';
-import { TipoCliente } from '@/modules/financeiro/cliente/cliente.enums';
+import { TipoCliente } from '@/modules/cadastros/cliente/cliente.enums';
 
 /** Papel esperado da contraparte: quem paga é cliente; quem recebe, fornecedor. */
 export type PapelCliente = TipoCliente.CLIENTE | TipoCliente.FORNECEDOR;
@@ -46,17 +46,20 @@ export class FinanceiroValidacoesService {
       throw new BadRequestException(`${nome} inexistente ou inativo.`);
     if (entity === PlanoDeConta && value.natureza !== NaturezaConta.ANALITICA)
       throw new BadRequestException('Plano de contas deve ser analítico.');
+    if (entity === Cliente && value.tipo === null)
+      throw new BadRequestException(
+        'A pessoa selecionada não tem habilitação financeira.',
+      );
     if (
       entity === Cliente &&
       papel &&
-      value.tipo &&
       value.tipo !== TipoCliente.AMBOS &&
       value.tipo !== papel
     )
       throw new BadRequestException(
         papel === TipoCliente.CLIENTE
-          ? 'O cadastro selecionado é só fornecedor: use um cliente.'
-          : 'O cadastro selecionado é só cliente: use um fornecedor.',
+          ? 'Selecione uma pessoa habilitada como cliente.'
+          : 'Selecione uma pessoa habilitada como fornecedor.',
       );
   }
 

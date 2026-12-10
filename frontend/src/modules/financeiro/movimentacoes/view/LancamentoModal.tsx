@@ -2,7 +2,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { Campo } from "@/modules/financeiro/cadastros/view/Campo";
+import { Campo } from "@/core/cadastros/view/Campo";
 import { CampoData } from "@/components/ui/campo-data";
 import { SeletorPesquisavel } from "@/components/ui/seletor-pesquisavel";
 import {

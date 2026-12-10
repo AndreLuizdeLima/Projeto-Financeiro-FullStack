@@ -3,8 +3,8 @@ import {
   useFormulario,
   obrigatorio,
   type Erros,
-} from "@/modules/financeiro/cadastros/view-model/useFormulario";
-import type { FormularioProps } from "@/modules/financeiro/cadastros/model/cadastro";
+} from "@/core/cadastros/view-model/useFormulario";
+import type { FormularioProps } from "@/core/cadastros/model/cadastro";
 import { useCentros, usePlanos } from "@/modules/financeiro/queries/lookups";
 import {
   documentoValido,
@@ -21,7 +21,7 @@ import {
 } from "../model/clientes";
 
 type Valores = {
-  tipo: TipoCliente;
+  tipo: TipoCliente | null;
   documento: string;
   razaoSocial: string;
   nomeFantasia: string;
@@ -62,7 +62,7 @@ export const useClienteFormularioViewModel = ({
   const centrosQuery = useCentros();
   const form = useFormulario<Valores>(
     {
-      tipo: registro?.tipo ?? "CLIENTE",
+      tipo: registro?.tipo ?? null,
       documento: formatarDocumento(registro?.documento ?? ""),
       razaoSocial: registro?.razaoSocial ?? "",
       nomeFantasia: registro?.nomeFantasia ?? "",
@@ -91,7 +91,7 @@ export const useClienteFormularioViewModel = ({
         erros.documento = "Informe um CPF ou CNPJ válido.";
       const razao = obrigatorio(v.razaoSocial, 100);
       if (razao) erros.razaoSocial = razao;
-      const fantasia = obrigatorio(v.nomeFantasia, 100);
+      const fantasia = limite(v.nomeFantasia, 100);
       if (fantasia) erros.nomeFantasia = fantasia;
       if (v.email.trim() && !EMAIL.test(v.email.trim()))
         erros.email = "Informe um e-mail válido.";
@@ -168,16 +168,20 @@ export const useClienteFormularioViewModel = ({
       banco: texto(v.banco),
       agencia: texto(v.agencia),
       contaBancaria: texto(v.contaBancaria),
-      // O padrão de um papel que o cadastro não exerce é descartado.
-      planoReceberPadraoId: recebe ? v.planoReceberPadraoId : null,
-      planoPagarPadraoId: paga ? v.planoPagarPadraoId : null,
+      planoReceberPadraoId: v.planoReceberPadraoId,
+      planoPagarPadraoId: v.planoPagarPadraoId,
       centroDeCustoPadraoId: v.centroDeCustoPadraoId,
       prazoPadraoDias: v.prazoPadraoDias.trim()
         ? Number(v.prazoPadraoDias)
         : null,
     };
     if (modo === "criar") return salvar(payload);
-    return salvar({ ...payload, isActive: registro!.isActive });
+    const alteracoes = Object.fromEntries(
+      Object.entries(payload).filter(([campo, valor]) =>
+        registro?.[campo as keyof CriarCliente] !== valor,
+      ),
+    );
+    return salvar({ ...alteracoes, isActive: registro!.isActive });
   };
 
   return {

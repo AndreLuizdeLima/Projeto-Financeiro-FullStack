@@ -1,8 +1,8 @@
 import dayjs from "dayjs";
 import { readJson } from "@/lib/http";
-import type { Request } from "@/modules/financeiro/cadastros/model/cadastro";
+import type { Request } from "@/core/cadastros/model/cadastro";
 import type { Conta, TipoConta } from "./contas";
-import { atendePapel, type Cliente } from "@/modules/financeiro/clientes/model/clientes";
+import { atendePapel, type Cliente } from "@/modules/configuracoes/pessoas/model/clientes";
 import { formatarDocumento } from "@/lib/documento";
 
 export type ReferenciaConta = { id: number; label: string; isActive: boolean };

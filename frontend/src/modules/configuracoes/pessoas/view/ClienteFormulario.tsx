@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from "react";
-import { Campo } from "@/modules/financeiro/cadastros/view/Campo";
+import { Campo } from "@/core/cadastros/view/Campo";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -15,6 +15,8 @@ import {
   useClienteFormularioViewModel,
   type Props,
 } from "../view-model/useClienteFormularioViewModel";
+
+const PAPEIS = { SEM_PAPEL: "Sem habilitação financeira", ...TIPOS_CLIENTE };
 
 const Secao = ({
   titulo,
@@ -53,36 +55,9 @@ export const ClienteFormulario = (props: Props) => {
       }}
     >
       <Secao titulo="Identificação">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor={tipoId}>Tipo *</Label>
-          <Select
-            items={TIPOS_CLIENTE}
-            value={vm.valores.tipo}
-            disabled={bloqueado}
-            onValueChange={(valor) => {
-              if (valor && valor in TIPOS_CLIENTE)
-                vm.alterar("tipo", valor as TipoCliente);
-            }}
-          >
-            <SelectTrigger id={tipoId} className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {Object.entries(TIPOS_CLIENTE).map(([valor, texto]) => (
-                <SelectItem key={valor} value={valor}>
-                  {texto}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <span className="text-xs text-muted-foreground">
-            Clientes aparecem nas contas a receber; fornecedores, nas contas a
-            pagar.
-          </span>
-        </div>
         <Campo
           label={
-            documento.length === 0
+            documento.length !== 11 && documento.length !== 14
               ? "CPF ou CNPJ *"
               : `${tipoPessoa(documento)} *`
           }
@@ -96,7 +71,10 @@ export const ClienteFormulario = (props: Props) => {
           disabled={props.ocupado}
         />
         <Campo
-          label={documento.length === 11 ? "Nome completo *" : "Razão social *"}
+          label={
+            documento.length === 11 ? "Nome completo *"
+              : documento.length === 14 ? "Razão social *" : "Nome completo ou razão social *"
+          }
           type="text"
           value={vm.valores.razaoSocial}
           onChange={(event) => vm.alterar("razaoSocial", event.target.value)}
@@ -107,7 +85,7 @@ export const ClienteFormulario = (props: Props) => {
         />
         <Campo
           label={
-            documento.length === 11 ? "Como é chamado *" : "Nome fantasia *"
+            documento.length === 11 ? "Nome pelo qual é conhecido" : "Nome fantasia"
           }
           type="text"
           value={vm.valores.nomeFantasia}
@@ -146,10 +124,40 @@ export const ClienteFormulario = (props: Props) => {
         </div>
       </Secao>
 
-      {vm.paga && (
+      <Secao titulo="Financeiro">
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={tipoId}>Papel financeiro</Label>
+          <Select
+            items={PAPEIS}
+            value={vm.valores.tipo ?? "SEM_PAPEL"}
+            disabled={bloqueado}
+            onValueChange={(valor) => {
+              if (valor === "SEM_PAPEL") vm.alterar("tipo", null);
+              else if (valor && valor in TIPOS_CLIENTE)
+                vm.alterar("tipo", valor as TipoCliente);
+            }}
+          >
+            <SelectTrigger id={tipoId} className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {Object.entries(PAPEIS).map(([valor, texto]) => (
+                <SelectItem key={valor} value={valor}>
+                  {texto}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <span className="text-xs text-muted-foreground">
+            Clientes aparecem nas contas a receber; fornecedores, nas contas a
+            pagar.
+          </span>
+        </div>
+      </Secao>
+
+      {(vm.paga || vm.valores.chavePix || vm.valores.banco || vm.valores.agencia || vm.valores.contaBancaria) && (
         <Secao
           titulo="Dados de pagamento"
-          descricao="Para onde a empresa envia os pagamentos deste fornecedor."
         >
           <Campo
             label="Chave PIX"
@@ -205,7 +213,7 @@ export const ClienteFormulario = (props: Props) => {
         descricao="Preenchidos automaticamente ao criar uma conta para este cadastro. Podem ser alterados na conta."
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {vm.recebe && (
+          {(vm.recebe || vm.valores.planoReceberPadraoId !== null) && (
             <SeletorPesquisavel
               label="Plano para contas a receber"
               value={vm.valores.planoReceberPadraoId}
@@ -215,7 +223,7 @@ export const ClienteFormulario = (props: Props) => {
               onValueChange={(id) => vm.alterar("planoReceberPadraoId", id)}
             />
           )}
-          {vm.paga && (
+          {(vm.paga || vm.valores.planoPagarPadraoId !== null) && (
             <SeletorPesquisavel
               label="Plano para contas a pagar"
               value={vm.valores.planoPagarPadraoId}

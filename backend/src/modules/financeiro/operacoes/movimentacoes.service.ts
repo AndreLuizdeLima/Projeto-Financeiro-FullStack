@@ -17,7 +17,7 @@ import { dinheiro, hoje } from './financeiro.utils';
 
 import { ContaBancaria } from '@/modules/financeiro/conta-bancaria/entities/conta-bancaria.entity';
 
-import { TipoCliente } from '@/modules/financeiro/cliente/cliente.enums';
+import { TipoCliente } from '@/modules/cadastros/cliente/cliente.enums';
 import { FinanceiroValidacoesService } from './financeiro-validacoes.service';
 
 @Injectable()

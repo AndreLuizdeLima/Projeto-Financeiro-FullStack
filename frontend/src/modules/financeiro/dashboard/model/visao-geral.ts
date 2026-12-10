@@ -2,7 +2,7 @@ import dayjs from "dayjs";
 import "dayjs/locale/pt-br";
 import { readJson } from "@/lib/http";
 import { formatarMoeda } from "@/lib/utils";
-import type { Request } from "@/modules/financeiro/cadastros/model/cadastro";
+import type { Request } from "@/core/cadastros/model/cadastro";
 import { FILTROS_ID, type FiltrosDashboard } from "./filtros";
 
 export type Indicadores = {
